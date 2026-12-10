@@ -8,6 +8,10 @@ describe('parseRoute', () => {
   })
   it('opens a pet by id', () => expect(parseRoute('#/pet/abc')).toEqual({ page: 'pet', id: 'abc' }))
   it('needs an id for a pet', () => expect(parseRoute('#/pet/')).toEqual({ page: 'gallery' }))
+  it('opens a shelter by id', () => {
+    expect(parseRoute('#/refugio/abc')).toEqual({ page: 'refugio', id: 'abc' })
+    expect(parseRoute('#/refugio/')).toEqual({ page: 'gallery' })
+  })
   it('opens each sign-in', () => {
     expect(parseRoute('#/login/shelter')).toEqual({ page: 'login', role: 'shelter' })
     expect(parseRoute('#/login/adopter')).toEqual({ page: 'login', role: 'adopter' })

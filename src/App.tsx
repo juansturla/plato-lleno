@@ -2,9 +2,11 @@ import { SessionContext, signOut, useLoadSession } from './lib/session'
 import { useRoute } from './lib/useRoute'
 import Gallery from './features/public/Gallery'
 import PetPage from './features/public/PetPage'
+import ShelterPage from './features/public/ShelterPage'
 import Login from './features/adopter/Login'
 import { useFinishOneClick } from './features/adopter/OneClick'
 import MyApplications from './features/adopter/MyApplications'
+import Celebration from './features/celebration/Celebration'
 import ImpactPage from './features/impact/ImpactPage'
 import ShelterDashboard from './features/shelter/ShelterDashboard'
 
@@ -43,11 +45,13 @@ export default function App() {
       <main className="mx-auto max-w-5xl px-4 pb-16">
         {route.page === 'gallery' && <Gallery />}
         {route.page === 'pet' && <PetPage key={route.id} id={route.id} />}
+        {route.page === 'refugio' && <ShelterPage key={route.id} id={route.id} />}
         {route.page === 'login' && <Login key={route.role} role={route.role} />}
         {route.page === 'impacto' && <ImpactPage />}
         {route.page === 'me' && <MyApplications />}
         {route.page === 'shelter' && <ShelterDashboard />}
       </main>
+      <Celebration route={route} />
       <footer className="mx-auto max-w-5xl px-4 pb-8 text-sm text-muted">
         <a className="underline" href="https://github.com/juansturla/plato-lleno">Código en GitHub</a>
         {' · '}
