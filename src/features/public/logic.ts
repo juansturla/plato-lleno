@@ -4,12 +4,14 @@ export type Filters = { species: Species | 'all'; size: Pet['size'] | 'all'; onl
 
 const ORDER: Record<PetStatus, number> = { available: 0, in_treatment: 1, adopted: 2 }
 
+const byStatus = (a: Pet, b: Pet) => ORDER[a.status] - ORDER[b.status] || b.created_at.localeCompare(a.created_at)
+
 export function visiblePets(pets: PetWithShelter[], f: Filters): PetWithShelter[] {
   return pets
     .filter((p) => (f.species === 'all' || p.species === f.species)
       && (f.size === 'all' || p.size === f.size)
       && (!f.onlyAvailable || p.status === 'available'))
-    .sort((a, b) => ORDER[a.status] - ORDER[b.status] || b.created_at.localeCompare(a.created_at))
+    .sort(byStatus)
 }
 
 const dayFormat = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' })
@@ -18,6 +20,27 @@ const dayFormat = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentin
 export function portionsToday(feedings: Feeding[], petId: string, now: Date): number {
   const today = dayFormat.format(now)
   return feedings.filter((f) => f.pet_id === petId && dayFormat.format(new Date(f.created_at)) === today).length
+}
+
+/** Same rule as `donate` in the database: past this, the money goes to the shelter's fund. */
+export const canEat = (pet: Pet, used: number) => pet.status !== 'adopted' && used < pet.daily_portions
+
+/** `hungry` can eat right now, whoever ate least first. `rest` already ate or has a home. */
+export function byMeal<P extends Pet>(pets: P[], feedings: Feeding[], now: Date): { hungry: P[]; rest: P[] } {
+  const used = new Map(pets.map((p) => [p.id, portionsToday(feedings, p.id, now)]))
+  const inOrder = [...pets].sort(byStatus)
+  return {
+    hungry: inOrder.filter((p) => canEat(p, used.get(p.id)!)).sort((a, b) => used.get(a.id)! - used.get(b.id)!),
+    rest: inOrder.filter((p) => !canEat(p, used.get(p.id)!)),
+  }
+}
+
+/** Each shelter with how many of its pets can eat now, most first. */
+export function sheltersByMeal<S extends { id: string; name: string }>(shelters: S[], pets: Pet[], feedings: Feeding[], now: Date): (S & { hungry: number })[] {
+  const hungry = pets.filter((p) => canEat(p, portionsToday(feedings, p.id, now)))
+  return shelters
+    .map((s) => ({ ...s, hungry: hungry.filter((p) => p.shelter_id === s.id).length }))
+    .sort((a, b) => b.hungry - a.hungry || a.name.localeCompare(b.name, 'es'))
 }
 
 export function timeAgo(iso: string, now: Date): string {

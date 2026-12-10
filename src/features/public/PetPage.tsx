@@ -1,23 +1,23 @@
 import { useEffect } from 'react'
 import { supabase } from '../../lib/supabase'
-import type { Feeding, PetWithShelter } from '../../lib/types'
+import type { Feeding } from '../../lib/types'
 import { useLive } from '../../lib/useLive'
 import AdoptBox from '../adopter/AdoptBox'
-import DonateBox from './DonateBox'
+import DonateBox, { type PetToFeed } from './DonateBox'
 import { petFacts, portionsToday } from './logic'
 import { FeedingText, LoadError, PetPhoto, StatusBadge } from './parts'
 import { useNow } from './useNow'
 
 async function loadPet(id: string) {
   const [pet, feedings] = await Promise.all([
-    supabase.from('pets').select('*, shelters(id, name, barrio, phone)').eq('id', id).maybeSingle(),
+    supabase.from('pets').select('*, shelters(id, name, barrio, phone, description)').eq('id', id).maybeSingle(),
     supabase.from('feedings').select('*').eq('pet_id', id).order('created_at', { ascending: false }).limit(50),
   ])
   // 22P02: the id in the link is not a uuid, so there is no such pet.
   if (pet.error?.code === '22P02') return { loadedAt: Date.now(), pet: null, feedings: [] }
   if (pet.error) throw pet.error
   if (feedings.error) throw feedings.error
-  return { loadedAt: Date.now(), pet: pet.data as PetWithShelter | null, feedings: feedings.data as Feeding[] }
+  return { loadedAt: Date.now(), pet: pet.data as PetToFeed | null, feedings: feedings.data as Feeding[] }
 }
 
 export default function PetPage({ id }: { id: string }) {
@@ -77,7 +77,7 @@ export default function PetPage({ id }: { id: string }) {
             </section>
           )}
           <section>
-            <h2 className="text-xl font-extrabold">Vive en {shelter.name}</h2>
+            <h2 className="text-xl font-extrabold">Vive en <a className="text-leaf underline" href={`#/refugio/${shelter.id}`}>{shelter.name}</a></h2>
             <p className="mt-1 text-muted">
               {[shelter.barrio, 'Rosario'].filter(Boolean).join(', ')}
               {shelter.phone && <> · <a className="font-semibold text-leaf underline" href={`tel:${shelter.phone.replace(/[^\d+]/g, '')}`}>{shelter.phone}</a></>}

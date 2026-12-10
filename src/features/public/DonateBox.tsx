@@ -1,14 +1,16 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { supabase } from '../../lib/supabase'
-import type { DonateResult, Feeding, PetWithShelter } from '../../lib/types'
+import type { DonateResult, Feeding, PetWithShelter, Shelter } from '../../lib/types'
 import Bowl from './Bowl'
-import { feedingStep, money } from './logic'
+import { canEat, feedingStep, money } from './logic'
 import { Portions } from './parts'
+import ShelterPicker from './ShelterPicker'
 
 const AMOUNTS = [1000, 2500, 5000]
 const STEPS = ['Pedido', 'Sirviendo', 'Comió']
 
-type Props = { pet: PetWithShelter; feedings: Feeding[]; used: number; reload: () => Promise<void> }
+export type PetToFeed = PetWithShelter & { shelters: Pick<Shelter, 'description'> }
+type Props = { pet: PetToFeed; feedings: Feeding[]; used: number; reload: () => Promise<void> }
 
 export default function DonateBox({ pet, feedings, used, reload }: Props) {
   const [amount, setAmount] = useState(AMOUNTS[0])
@@ -18,7 +20,7 @@ export default function DonateBox({ pet, feedings, used, reload }: Props) {
   const [result, setResult] = useState<DonateResult | null>(null)
 
   const adopted = pet.status === 'adopted'
-  const full = adopted || used >= pet.daily_portions
+  const full = !canEat(pet, used)
 
   const feeding = feedings.find((f) => f.id === result?.feeding_id)
   const status = feeding?.status ?? 'pending'
@@ -47,6 +49,8 @@ export default function DonateBox({ pet, feedings, used, reload }: Props) {
       <p className="bg-ink px-5 py-2.5 text-sm font-semibold text-paper">
         <span aria-hidden="true">🧪</span> Pago simulado: no se cobra nada
       </p>
+      {/* Outside the live region, so opening the list isn't read aloud as progress. */}
+      <ShelterPicker shelter={pet.shelters} />
       <div className="p-5" aria-live="polite">
         {result ? (
           <>

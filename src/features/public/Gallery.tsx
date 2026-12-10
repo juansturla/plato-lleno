@@ -4,7 +4,7 @@ import type { Feeding, PetWithShelter } from '../../lib/types'
 import { useLive } from '../../lib/useLive'
 import Bowl from './Bowl'
 import { isServing, portionsToday, visiblePets, type Filters } from './logic'
-import { FeedingText, LoadError, PetPhoto, Portions, StatusBadge } from './parts'
+import { FeedingText, LoadError, PetCard, PetPhoto } from './parts'
 import { useNow } from './useNow'
 
 const NO_FILTERS: Filters = { species: 'all', size: 'all', onlyAvailable: false }
@@ -153,32 +153,5 @@ function FilterBar({ filters, onChange }: { filters: Filters; onChange: (f: Filt
         </label>
       </div>
     </div>
-  )
-}
-
-function PetCard({ pet, used, serving }: { pet: PetWithShelter; used: number; serving: boolean }) {
-  return (
-    <a href={`#/pet/${pet.id}`}
-      className={`group card flex h-full flex-col overflow-hidden transition-shadow duration-300 hover:shadow-lg ${serving ? 'ring-4 ring-feed' : ''}`}>
-      <div className="relative overflow-hidden">
-        <PetPhoto pet={pet} alt={`Foto de ${pet.name}`}
-          className="aspect-square w-full transition-transform duration-500 motion-safe:group-hover:scale-105" />
-        <span className="absolute top-2 left-2"><StatusBadge pet={pet} /></span>
-        {serving && (
-          <span className="absolute inset-x-0 bottom-0 bg-feed py-1.5 text-center font-semibold">
-            <span className="pl-live" aria-hidden="true">🥣</span> ¡Le están sirviendo!
-          </span>
-        )}
-      </div>
-      <div className="flex flex-1 flex-col gap-2 p-3 sm:p-4">
-        <div>
-          <h3 className="text-xl leading-tight font-extrabold break-words sm:text-2xl">{pet.name}</h3>
-          <p className="text-sm text-muted">{[pet.shelters.barrio, pet.shelters.name].filter(Boolean).join(' · ')}</p>
-        </div>
-        <div className="mt-auto">
-          {pet.status === 'adopted' ? <p className="text-sm text-muted">Ya tiene casa</p> : <Portions used={used} total={pet.daily_portions} />}
-        </div>
-      </div>
-    </a>
   )
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Feeding, PetWithShelter } from '../../lib/types'
-import { feedingSentence, feedingStep, isServing, money, petFacts, portionsToday, statusLabel, timeAgo, visiblePets } from './logic'
+import { byMeal, canEat, feedingSentence, feedingStep, isServing, money, petFacts, portionsToday, sheltersByMeal, statusLabel, timeAgo, visiblePets } from './logic'
 
 const pet = (p: Partial<PetWithShelter>): PetWithShelter => ({
   id: 'p', shelter_id: 's', name: 'Luna', species: 'dog', sex: 'female', age: '2 años', size: 'medium', status: 'available',
@@ -89,4 +89,29 @@ describe('pet labels', () => {
     expect(petFacts(pet({ sex: 'unknown', age: ' ', size: 'small' }))).toEqual(['Tamaño chico'])
   })
   it('writes pesos the Argentine way', () => expect(money(2500)).toBe('$2.500'))
+})
+
+describe('who can eat now', () => {
+  const now = new Date('2026-12-10T16:00:00Z')
+  const eaten = (pet_id: string, n: number) => Array.from({ length: n }, () => feeding({ pet_id }))
+  it('needs a portion left today and no home yet', () => {
+    expect(canEat(pet({}), 4)).toBe(true)
+    expect(canEat(pet({}), 5)).toBe(false)
+    expect(canEat(pet({ status: 'in_treatment' }), 0)).toBe(true)
+    expect(canEat(pet({ status: 'adopted' }), 0)).toBe(false)
+    expect(canEat(pet({ daily_portions: 0 }), 0)).toBe(false)
+  })
+  it('puts whoever ate least first, and the rest apart with adopted pets last', () => {
+    const pets = [pet({ id: 'home', status: 'adopted' }), pet({ id: 'full', daily_portions: 2 }), pet({ id: 'two' }), pet({ id: 'none' })]
+    const { hungry, rest } = byMeal(pets, [...eaten('full', 2), ...eaten('two', 2)], now)
+    expect(ids(hungry)).toEqual(['none', 'two'])
+    expect(ids(rest)).toEqual(['full', 'home'])
+  })
+  it('forgets what they ate yesterday', () =>
+    expect(byMeal([pet({ daily_portions: 1 })], [feeding({ created_at: '2026-12-09T15:00:00Z' })], now).hungry).toHaveLength(1))
+  it('counts them per shelter, most first, then by name', () => {
+    const shelters = [{ id: 'z', name: 'Zeta' }, { id: 'a', name: 'Alfa' }, { id: 's', name: 'Patitas' }]
+    const pets = [pet({ id: '1' }), pet({ id: '2' }), pet({ id: '3', daily_portions: 1 }), pet({ id: '4', shelter_id: 'z', status: 'adopted' })]
+    expect(sheltersByMeal(shelters, pets, eaten('3', 1), now).map((s) => [s.id, s.hungry])).toEqual([['s', 2], ['a', 0], ['z', 0]])
+  })
 })
