@@ -12,6 +12,8 @@
 #include "logic.h"
 #include "secrets.h"
 
+struct Color { uint8_t r, g, b; };  // up here: Arduino needs types before any function
+
 // ---------- The portion: adjust these ----------
 const int SERVO_CLOSED_DEG = 0;
 const int SERVO_OPEN_DEG = 90;
@@ -94,7 +96,6 @@ void wait(unsigned long ms) {
 
 // ---------- RGB LED (harmless when there is none) ----------
 
-struct Color { uint8_t r, g, b; };
 const Color OFF = {0, 0, 0}, READY = {0, 0, 12}, NO_WIFI = {30, 0, 0}, FOOD = {0, 255, 0};
 const Color GIFT[] = {{255, 90, 0}};  // amber
 const Color PARTY[] = {{255, 0, 0}, {255, 120, 0}, {0, 255, 0}, {0, 200, 255}, {0, 0, 255}, {255, 0, 180}};
