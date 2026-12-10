@@ -81,9 +81,12 @@ export default function DonateBox({ pet, feedings, used, reload }: Props) {
             </fieldset>
 
             <div>
-              <label className="label" htmlFor="donor">Tu nombre <span className="font-normal text-muted">(opcional, se ve en la página)</span></label>
-              <input id="donor" className="field" maxLength={40} autoComplete="given-name" placeholder="Alguien"
+              <label className="label" htmlFor="donor">Tu nombre <span className="font-normal text-muted">(opcional)</span></label>
+              <input id="donor" aria-describedby="donor-hint" className="field" maxLength={40} autoComplete="given-name" placeholder="Anónimo"
                 value={donor} onChange={(e) => setDonor(e.target.value)} />
+              <p id="donor-hint" className="mt-2 text-sm text-muted">
+                No hace falta tener cuenta. Poné tu nombre para que aparezca en la página, o dejalo vacío y doná como anónimo.
+              </p>
             </div>
 
             {failed && <p role="alert" className="font-semibold text-alert">No pudimos registrar la donación. Probá de nuevo.</p>}
