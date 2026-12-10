@@ -2,6 +2,8 @@
 
 Animal shelters in Rosario, Argentina list their pets. Anyone can apply to adopt one, or donate and watch a real feeder drop food, live.
 
+**[Try it live](https://plato-lleno-vert.vercel.app)**
+
 Built in a 90-minute Supabase hackathon.
 
 ## How it works
