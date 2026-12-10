@@ -9,7 +9,10 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "seed": "node --env-file=.env.local scripts/seed.mjs",
+    "check:access": "node --env-file=.env.local scripts/check-access.mjs",
+    "feeder:sim": "node --env-file=.env.local scripts/feeder-sim.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",

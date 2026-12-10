@@ -6,7 +6,7 @@ A site where Rosario animal shelters list their pets: people apply to adopt one,
 
 ## Repo
 
-- Local git only, no remote. Pushing happens only when Juan says so.
+- Public repo: https://github.com/juansturla/plato-lleno. Push only when Juan says so.
 - Supabase project `supabase-hackaton` (ref `gutnzfkphswokhkrvsoy`). Changing it (`db push`, `db query`, `config push`) needs Juan's OK first.
 
 ## Environment
