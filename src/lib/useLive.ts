@@ -1,3 +1,4 @@
+import { newId } from './id'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
 
@@ -23,7 +24,7 @@ export function useLive<T>(key: string, tables: string[], load: () => Promise<T>
   const tableList = tables.join(',')
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined
-    const channel = supabase.channel(`live:${key}:${crypto.randomUUID()}`)
+    const channel = supabase.channel(`live:${key}:${newId()}`)
     for (const table of tableList.split(',')) {
       channel.on('postgres_changes', { event: '*', schema: 'public', table }, () => {
         clearTimeout(timer)

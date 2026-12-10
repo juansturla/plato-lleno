@@ -1,3 +1,159 @@
+import { useEffect, useState } from 'react'
+import { signIn, signUp, useSession } from '../../lib/session'
 import type { Role } from '../../lib/types'
+import { homeFor } from './afterLogin'
+import { authErrorMessage, validateAuth, type AuthErrors } from './auth'
+import Field from './Field'
+import { focusFirstError } from './focusFirstError'
 
-export default function Login({ role }: { role: Role }) { return <p>{role}</p> }
+const COPY = {
+  adopter: {
+    emoji: '🏡', look: 'bg-leaf text-white', title: 'Tu próximo mejor amigo te espera',
+    text: 'Ingresá para pedir la adopción y seguir tu solicitud en vivo.',
+    nameLabel: 'Tu nombre', other: '¿Sos de un refugio?', otherLink: 'Ingresá por acá',
+  },
+  shelter: {
+    emoji: '🐶', look: 'bg-feed text-ink', title: 'Entrá a tu refugio',
+    text: 'Publicá tus animales, recibí solicitudes de adopción y mirá llegar las donaciones.',
+    nameLabel: 'Nombre de quien administra', other: '¿Querés adoptar?', otherLink: 'Ingresá por acá',
+  },
+}
+
+/** Replaces the page instead of adding one, so "back" doesn't return to the sign-in. */
+const leaveTo = (hash: string) => window.location.replace(hash)
+
+export default function Login({ role }: { role: Role }) {
+  const { loading, profile } = useSession()
+  const [isSignUp, setIsSignUp] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [entered, setEntered] = useState(false) // signed in, waiting for the profile
+  const [confirmEmail, setConfirmEmail] = useState('')
+  const [errors, setErrors] = useState<AuthErrors>({})
+  const [error, setError] = useState('')
+  const copy = COPY[role]
+  const other: Role = role === 'shelter' ? 'adopter' : 'shelter'
+  const myRole = profile?.role
+
+  useEffect(() => {
+    if (myRole === role && window.location.hash.startsWith('#/login')) leaveTo(homeFor(myRole))
+  }, [myRole, role])
+
+  // Signed in but the profile never came: don't leave the button spinning.
+  useEffect(() => {
+    if (!entered || loading || myRole) return
+    const timer = setTimeout(() => {
+      setEntered(false)
+      setError('Ingresaste, pero no pudimos cargar tu perfil. Actualizá la página.')
+    }, 3000)
+    return () => clearTimeout(timer)
+  }, [entered, loading, myRole])
+
+  async function submit(form: HTMLFormElement) {
+    const data = new FormData(form)
+    const values = {
+      name: String(data.get('name') ?? '').trim(),
+      email: String(data.get('email') ?? '').trim(),
+      password: String(data.get('password') ?? ''),
+    }
+    const found = validateAuth(values, isSignUp)
+    setErrors(found)
+    setError('')
+    if (Object.keys(found).length) { focusFirstError(form, found); return }
+    setBusy(true)
+    try {
+      const result = isSignUp
+        ? await signUp(values.email, values.password, values.name, role)
+        : await signIn(values.email, values.password)
+      if (result.error) setError(authErrorMessage(result.error))
+      else if (!result.data.session) setConfirmEmail(values.email)
+      else setEntered(true)
+    } catch (e) {
+      setError(authErrorMessage(e))
+    }
+    setBusy(false)
+  }
+
+  function switchMode(next: boolean) {
+    setIsSignUp(next)
+    setErrors({})
+    setError('')
+  }
+
+  if (myRole && myRole !== role) {
+    const isShelter = myRole === 'shelter'
+    return (
+      <section className="card mx-auto mt-4 max-w-md p-6 text-center" role="status">
+        <p className="text-5xl" aria-hidden="true">👋</p>
+        <h1 className="mt-3 text-2xl font-extrabold">¡Hola, {profile?.name}!</h1>
+        <p className="mt-2 text-muted">
+          {isShelter
+            ? 'Tu cuenta es de un refugio. Para adoptar, salí y creá otra cuenta con otro correo.'
+            : 'Tu cuenta es para adoptar. Si tenés un refugio, salí y creá otra cuenta con otro correo.'}
+        </p>
+        <button className="btn mt-5 w-full" onClick={() => leaveTo(homeFor(myRole))}>
+          {isShelter ? 'Ir a mi refugio' : 'Seguir'}
+        </button>
+      </section>
+    )
+  }
+  if (myRole) return <p className="py-16 text-center text-muted" role="status">Entrando…</p>
+
+  if (confirmEmail) {
+    return (
+      <section className="card mx-auto mt-4 max-w-md p-6 text-center" role="status">
+        <p className="text-5xl" aria-hidden="true">💌</p>
+        <h1 className="mt-3 text-2xl font-extrabold">Revisá tu correo</h1>
+        <p className="mt-2 text-muted">
+          Te mandamos un enlace a <strong className="break-all text-ink">{confirmEmail}</strong>. Confirmá tu cuenta y volvé para ingresar.
+        </p>
+        <button className="btn mt-5 w-full" onClick={() => { setConfirmEmail(''); switchMode(false) }}>Ya la confirmé</button>
+      </section>
+    )
+  }
+
+  const working = busy || entered
+  return (
+    <section className="card mx-auto mt-4 max-w-md overflow-hidden">
+      <div className={`p-6 ${copy.look}`}>
+        <p className="text-4xl" aria-hidden="true">{copy.emoji}</p>
+        <h1 className="mt-2 text-2xl leading-tight font-extrabold text-balance">{copy.title}</h1>
+        <p className="mt-2">{copy.text}</p>
+      </div>
+
+      <div className="p-6">
+        <div className="grid grid-cols-2 gap-1 rounded-full bg-paper p-1" role="group" aria-label="Tipo de ingreso">
+          {[false, true].map((value) => (
+            <button key={String(value)} type="button" aria-pressed={isSignUp === value} disabled={working}
+              onClick={() => switchMode(value)}
+              className={`min-h-11 cursor-pointer rounded-full font-semibold ${isSignUp === value ? 'bg-white shadow-sm' : 'text-muted'}`}>
+              {value ? 'Crear cuenta' : 'Ingresar'}
+            </button>
+          ))}
+        </div>
+
+        <form noValidate className="mt-5 grid gap-4" onSubmit={(e) => { e.preventDefault(); void submit(e.currentTarget) }}>
+          {isSignUp && (
+            <Field label={copy.nameLabel} name="name" error={errors.name}>
+              <input autoComplete="name" maxLength={80} required />
+            </Field>
+          )}
+          <Field label="Correo" name="email" error={errors.email}>
+            <input type="email" autoComplete="email" inputMode="email" autoCapitalize="none" required />
+          </Field>
+          <Field label="Contraseña" name="password" error={errors.password} hint={isSignUp ? 'Al menos 6 caracteres.' : undefined}>
+            <input type="password" autoComplete={isSignUp ? 'new-password' : 'current-password'} required />
+          </Field>
+          {error && <p role="alert" className="rounded-xl bg-alert/10 px-3 py-2 font-semibold text-alert">{error}</p>}
+          <button className="btn w-full" disabled={working}>
+            {working ? 'Un segundo…' : isSignUp ? 'Crear mi cuenta' : 'Ingresar'}
+          </button>
+        </form>
+
+        <p className="mt-5 text-center text-sm text-muted">
+          {copy.other}{' '}
+          <a href={`#/login/${other}`} className="inline-block py-2 font-semibold text-leaf underline">{copy.otherLink}</a>
+        </p>
+      </div>
+    </section>
+  )
+}

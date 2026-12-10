@@ -1,1 +1,122 @@
-export default function ShelterDashboard() { return null }
+import { useEffect, useState } from 'react'
+import { useSession } from '../../lib/session'
+import { supabase } from '../../lib/supabase'
+import type { Donation, Pet, Profile, Shelter } from '../../lib/types'
+import { useLive } from '../../lib/useLive'
+import Activity, { type PetDonation, type PetFeeding } from './Activity'
+import Inbox, { type InboxRequest } from './Inbox'
+import Pets from './Pets'
+import ShelterForm from './ShelterForm'
+import { fundTotal, pendingCount } from './requests'
+import { friendlyError } from './text'
+import { ErrorNote } from './ui'
+
+const Loading = () => <p role="status" className="py-16 text-center text-muted">Cargando tu refugio…</p>
+
+function LoadFailed({ message, reload }: { message: string; reload: () => Promise<void> }) {
+  return (
+    <div className="mx-auto max-w-xl space-y-3 py-8">
+      <ErrorNote>{friendlyError({ message })}</ErrorNote>
+      <button type="button" className="btn" onClick={() => void reload()}>Reintentar</button>
+    </div>
+  )
+}
+
+export default function ShelterDashboard() {
+  const { loading, profile } = useSession()
+  const signedOut = !loading && !profile
+  useEffect(() => {
+    // Replace, so that "back" does not return here only to be sent away again.
+    if (signedOut) window.location.replace('#/login/shelter')
+  }, [signedOut])
+
+  if (!profile) return <Loading />
+  if (profile.role !== 'shelter') return (
+    <div className="card mx-auto mt-6 max-w-xl p-6 text-center">
+      <h1 className="text-xl font-extrabold">Esta parte es para los refugios</h1>
+      <p className="mt-2 text-muted">Entraste con una cuenta para adoptar. ¡Hay un montón de mascotas esperándote!</p>
+      <a className="btn mt-4" href="#/">Ver mascotas</a>
+    </div>
+  )
+  return <MyShelter key={profile.id} profile={profile} />
+}
+
+function MyShelter({ profile }: { profile: Profile }) {
+  const { data, error, reload } = useLive(`my-shelter:${profile.id}`, ['pets'], async () => {
+    const { data, error } = await supabase.from('shelters').select('*').eq('owner_id', profile.id).maybeSingle()
+    if (error) throw error
+    return { shelter: data as Shelter | null } // wrapped: to useLive, a bare null means "still loading"
+  })
+  if (!data) return error ? <LoadFailed message={error} reload={reload} /> : <Loading />
+  if (!data.shelter) return <ShelterForm defaultName={profile.name} onSaved={reload} />
+  return <Dashboard key={data.shelter.id} shelter={data.shelter} reloadShelter={reload} />
+}
+
+async function loadAll(shelterId: string) {
+  const [pets, requests, donations, feedings, fund] = await Promise.all([
+    supabase.from('pets').select('*').eq('shelter_id', shelterId).order('created_at', { ascending: false }),
+    supabase.from('adoption_requests').select('*, pets(id, name, photo_url, status)').order('created_at', { ascending: false }),
+    supabase.from('donations').select('*, pets(name)').eq('shelter_id', shelterId).order('created_at', { ascending: false }).limit(15),
+    supabase.from('feedings').select('*, pets!inner(name, shelter_id)').eq('pets.shelter_id', shelterId).order('created_at', { ascending: false }).limit(15),
+    // ponytail: added up here, so it stops at the API's 1000 rows; add a database function past that.
+    supabase.from('donations').select('outcome, amount').eq('shelter_id', shelterId).eq('outcome', 'fund'),
+  ])
+  for (const { error } of [pets, requests, donations, feedings, fund]) if (error) throw error
+  return {
+    pets: pets.data as Pet[], requests: requests.data as InboxRequest[],
+    donations: donations.data as PetDonation[], feedings: feedings.data as PetFeeding[],
+    fund: fundTotal(fund.data as Pick<Donation, 'outcome' | 'amount'>[]),
+  }
+}
+
+type Tab = 'pets' | 'requests' | 'activity'
+
+function Dashboard({ shelter, reloadShelter }: { shelter: Shelter; reloadShelter: () => Promise<void> }) {
+  const { data, error, reload } = useLive(`dashboard:${shelter.id}`, ['pets', 'adoption_requests', 'donations', 'feedings'], () => loadAll(shelter.id))
+  const [tab, setTab] = useState<Tab>('pets')
+  const [editing, setEditing] = useState(false)
+
+  if (editing) return (
+    <ShelterForm shelter={shelter} onCancel={() => setEditing(false)} onSaved={async () => { await reloadShelter(); setEditing(false) }} />
+  )
+
+  const pending = pendingCount(data?.requests ?? [])
+  const tabs: [Tab, string][] = [['pets', 'Mascotas'], ['requests', 'Solicitudes'], ['activity', 'Actividad']]
+
+  return (
+    <div className="space-y-5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-extrabold wrap-anywhere sm:text-3xl">{shelter.name}</h1>
+          <p className="text-muted wrap-anywhere">{[shelter.barrio, shelter.phone].filter(Boolean).join(' · ') || 'Sumá tu barrio y un teléfono'}</p>
+        </div>
+        <button type="button" className="btn btn-ghost shrink-0 px-4 text-sm" onClick={() => setEditing(true)}>Editar refugio</button>
+      </div>
+
+      <nav aria-label="Secciones del refugio" className="card sticky top-2 z-10 grid grid-cols-[1fr_auto_1fr] gap-1 p-1 text-sm font-semibold">
+        {tabs.map(([id, label]) => (
+          <button key={id} type="button" aria-current={tab === id ? 'true' : undefined} onClick={() => setTab(id)}
+            className={`flex min-h-11 cursor-pointer items-center justify-center gap-1 rounded-xl px-3 ${tab === id ? 'bg-ink text-white' : 'hover:bg-paper'}`}>
+            {label}
+            {id === 'requests' && pending > 0 && (
+              <span className="grid h-5 min-w-5 place-items-center rounded-full bg-feed px-1 text-xs font-bold text-ink">
+                {pending}<span className="sr-only"> pendientes</span>
+              </span>
+            )}
+          </button>
+        ))}
+      </nav>
+      <p role="status" className="sr-only">{pending > 0 ? `Solicitudes pendientes: ${pending}` : ''}</p>
+
+      {error && data && <ErrorNote>No pudimos actualizar. Lo que ves puede estar atrasado.</ErrorNote>}
+      {!data ? (error ? <LoadFailed message={error} reload={reload} /> : <Loading />) : (
+        <>
+          {/* Hidden, not removed: a half-typed pet survives a look at another tab. */}
+          <div hidden={tab !== 'pets'}><Pets shelterId={shelter.id} pets={data.pets} reload={reload} /></div>
+          {tab === 'requests' && <Inbox requests={data.requests} reload={reload} />}
+          {tab === 'activity' && <Activity donations={data.donations} feedings={data.feedings} fund={data.fund} />}
+        </>
+      )}
+    </div>
+  )
+}
