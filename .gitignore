@@ -11,3 +11,4 @@ CLAUDE.local.md
 # Superpowers plan workspaces (scratch)
 .superpowers/
 firmware/**/secrets.h
+firmware/**/build/
