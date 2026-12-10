@@ -16,6 +16,7 @@ describe('parseRoute', () => {
   it('ignores a query after the path', () => expect(parseRoute('#/pet/abc?x=1')).toEqual({ page: 'pet', id: 'abc' }))
   it('opens the private pages', () => {
     expect(parseRoute('#/shelter')).toEqual({ page: 'shelter' })
+    expect(parseRoute('#/impacto')).toEqual({ page: 'impacto' })
     expect(parseRoute('#/me')).toEqual({ page: 'me' })
   })
 })
