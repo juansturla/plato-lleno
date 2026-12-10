@@ -39,6 +39,7 @@ src/features/shelter/  shelter dashboard: profile, pets, adoption inbox, activit
 src/features/impact/   public totals page for the projector
 firmware/feeder/       ESP32 sketch (servo + LCD); secrets.h is git-ignored
 scripts/               sample data, simulated feeder
+supabase/tests/        SQL test of the automatic restocking job (rolls itself back)
 ```
 
 ## Conventions
