@@ -7,6 +7,8 @@ An ESP32 that checks Supabase every 2 s and reacts to every shelter:
 | A donation | Blinks twice, shows the shelter and the amount | Drops a portion, if the pet can still eat today |
 | An adoption | Blinks 8 times, shows the pet | Stays still |
 
+The RGB LED is dim blue when ready, dim red without Wi-Fi, amber for a donation, green while feeding, and many colors for an adoption.
+
 News from before it was turned on is never announced.
 
 ## Wiring
@@ -20,6 +22,8 @@ News from before it was turned on is never announced.
 | Servo | red | 5V / VIN, or better an external 5V supply |
 | | brown | GND |
 | | orange or yellow (signal) | GPIO 13 |
+| RGB LED (common cathode) | - | GND |
+| | R / G / B | GPIO 25 / 26 / 27, each through a 220-330 Ω resistor |
 
 With an external supply, join its GND to the ESP32's GND. If the board resets when the servo moves, the servo is taking too much current: use the external supply.
 

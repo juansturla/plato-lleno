@@ -8,6 +8,7 @@
 #include <WiFiClientSecure.h>
 #include <HTTPClient.h>
 #include <LiquidCrystal_I2C.h>
+#include <driver/gpio.h>
 #include "logic.h"
 #include "secrets.h"
 
@@ -21,6 +22,9 @@ const int SERVO_MOVE_MS = 500;   // time the servo needs to travel
 const int SERVO_PIN = 13;
 const int SDA_PIN = 21;
 const int SCL_PIN = 22;
+const int RED_PIN = 25;    // RGB LED, common cathode: its "-" goes to GND
+const int GREEN_PIN = 26;
+const int BLUE_PIN = 27;
 
 // ---------- Timing ----------
 const unsigned long POLL_MS = 2000;
@@ -88,14 +92,37 @@ void wait(unsigned long ms) {
   while (millis() - start < ms) { drawLcd(); delay(20); }
 }
 
-// Flashes the backlight: visible from far away, and needs no extra parts.
-void blink(int times, int ms) {
-  for (int i = 0; i < times && lcd; i++) {
-    lcd->noBacklight();
+// ---------- RGB LED (harmless when there is none) ----------
+
+struct Color { uint8_t r, g, b; };
+const Color OFF = {0, 0, 0}, READY = {0, 0, 12}, NO_WIFI = {30, 0, 0}, FOOD = {0, 255, 0};
+const Color GIFT[] = {{255, 90, 0}};  // amber
+const Color PARTY[] = {{255, 0, 0}, {255, 120, 0}, {0, 255, 0}, {0, 200, 255}, {0, 0, 255}, {255, 0, 180}};
+
+void startLed() {
+  for (int pin : {RED_PIN, GREEN_PIN, BLUE_PIN}) {
+    ledcAttach(pin, 5000, 8);
+    gpio_set_drive_capability((gpio_num_t)pin, GPIO_DRIVE_CAP_0);  // weakest output: gentler on a bare LED
+  }
+}
+
+void light(const Color &c) {
+  ledcWrite(RED_PIN, c.r);
+  ledcWrite(GREEN_PIN, c.g);
+  ledcWrite(BLUE_PIN, c.b);
+}
+
+// Flashes the LED and the screen's backlight together, cycling through the colors.
+void blink(int times, int ms, const Color *colors, int count) {
+  for (int i = 0; i < times; i++) {
+    light(colors[i % count]);
+    if (lcd) lcd->noBacklight();
     wait(ms);
-    lcd->backlight();
+    if (count == 1) light(OFF);
+    if (lcd) lcd->backlight();
     wait(ms);
   }
+  light(colors[0]);
 }
 
 // ---------- Servo ----------
@@ -171,6 +198,7 @@ void handle(const Feeding &f) {
   if (!donor.length()) donor = "Alguien";
   Serial.printf("feeding %s: %s, from %s\n", f.id.c_str(), pet.c_str(), donor.c_str());
 
+  light(FOOD);
   show("Come " + pet + "!", "De: " + donor);
   dropPortion();
   complete(f.id);
@@ -185,7 +213,7 @@ void announceDonation(const String &shelter, long long amount) {
   String name = toAscii(shelter);
   Serial.printf("donation: %s, %s\n", name.c_str(), pesos(amount).c_str());
   show(name.length() ? name : String("Un refugio"), "Recibio " + pesos(amount));
-  blink(2, 200);
+  blink(2, 200, GIFT, 1);
   wait(1500);
 }
 
@@ -194,7 +222,7 @@ void announceAdoption(const String &petName) {
   if (!pet.length()) pet = "Un amigo";
   Serial.printf("adoption: %s\n", pet.c_str());
   show(pet, "Ya tiene casa!!!");
-  blink(8, 250);
+  blink(8, 250, PARTY, 6);
   wait(3000);
 }
 
@@ -227,6 +255,7 @@ void setup() {
   Serial.begin(115200);
   Wire.begin(SDA_PIN, SCL_PIN);
   Wire.setClock(100000);
+  startLed();
   startLcd();
   show("Plato Lleno", state);
 
@@ -267,6 +296,7 @@ void loop() {
       lastPoll = millis() - POLL_MS;  // there may be a queue
     }
   }
+  light(WiFi.status() == WL_CONNECTED ? READY : NO_WIFI);
   bool showTotal = donations.total > 0 && (millis() / IDLE_SWAP_MS) % 2;
   show("Plato Lleno", showTotal ? pesos(donations.total) + " donados" : String(state));
   wait(100);
