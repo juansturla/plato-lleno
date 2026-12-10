@@ -1,6 +1,6 @@
 const FALLBACK = 'Algo salió mal. Probá de nuevo.'
 const WAIT = 'Hubo demasiados intentos. Esperá un minuto y probá de nuevo.'
-const TAKEN = 'Ya hay una cuenta con ese correo. Probá ingresar.'
+const TAKEN = 'Ya hay una cuenta con ese correo. Ingresá con tu contraseña: podés sumarle otro perfil.'
 
 const MESSAGES: Record<string, string> = {
   invalid_credentials: 'El correo y la contraseña no coinciden. Revisalos y probá de nuevo.',

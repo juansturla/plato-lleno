@@ -12,7 +12,8 @@ type Row = AdoptionRequest & {
 }
 
 export default function MyApplications() {
-  const { loading, profile } = useSession()
+  const { loading, profiles } = useSession()
+  const profile = profiles.adopter
   const signedOut = !loading && !profile
 
   useEffect(() => {
@@ -22,16 +23,6 @@ export default function MyApplications() {
   }, [signedOut])
 
   if (!profile) return <Waiting />
-  if (profile.role === 'shelter') {
-    return (
-      <section className="card mx-auto mt-4 max-w-md p-6 text-center">
-        <p className="text-5xl" aria-hidden="true">🐶</p>
-        <h1 className="mt-3 text-2xl font-extrabold">Tu cuenta es de un refugio</h1>
-        <p className="mt-2 text-muted">Las solicitudes que recibiste están en tu panel.</p>
-        <a className="btn mt-5 w-full" href="#/shelter">Ir a mi refugio</a>
-      </section>
-    )
-  }
   return <List key={profile.id} profile={profile} />
 }
 

@@ -10,26 +10,24 @@ import ShelterDashboard from './features/shelter/ShelterDashboard'
 export default function App() {
   const session = useLoadSession()
   const route = useRoute()
-  const { profile } = session
+  const { profiles, signedIn } = session
   return (
     <SessionContext value={session}>
       <header className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-3">
         <a href="#/" className="text-xl font-extrabold">🐾 Plato Lleno</a>
         <nav className="flex flex-wrap items-center gap-2 text-sm">
           <a className="chip" href="#/impacto">Impacto</a>
-          {profile ? (
-            <>
-              <a className="chip" href={profile.role === 'shelter' ? '#/shelter' : '#/me'}>
-                {profile.role === 'shelter' ? 'Mi refugio' : 'Mis solicitudes'}
-              </a>
-              <button className="chip cursor-pointer" onClick={() => void signOut()}>Salir</button>
-            </>
-          ) : (
-            <>
-              <a className="chip" href="#/login/adopter">Quiero adoptar</a>
-              <a className="chip" href="#/login/shelter">Soy refugio</a>
-            </>
+          {(profiles.adopter || !profiles.shelter) && (
+            <a className="chip" href={profiles.adopter ? '#/me' : '#/login/adopter'}>
+              {profiles.adopter ? 'Mis solicitudes' : 'Quiero adoptar'}
+            </a>
           )}
+          {(profiles.shelter || !profiles.adopter) && (
+            <a className="chip" href={profiles.shelter ? '#/shelter' : '#/login/shelter'}>
+              {profiles.shelter ? 'Mi refugio' : 'Soy refugio'}
+            </a>
+          )}
+          {signedIn && <button className="chip cursor-pointer" onClick={() => void signOut()}>Salir</button>}
         </nav>
       </header>
       <main className="mx-auto max-w-5xl px-4 pb-16">

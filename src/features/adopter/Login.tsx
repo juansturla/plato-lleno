@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { signIn, signUp, useSession } from '../../lib/session'
+import { createProfile, signIn, signUp, useSession } from '../../lib/session'
 import type { Role } from '../../lib/types'
 import { homeFor } from './afterLogin'
 import { authErrorMessage, validateAuth, type AuthErrors } from './auth'
@@ -23,30 +23,21 @@ const COPY = {
 const leaveTo = (hash: string) => window.location.replace(hash)
 
 export default function Login({ role }: { role: Role }) {
-  const { loading, profile } = useSession()
+  const { loading, signedIn, profiles } = useSession()
   const [isSignUp, setIsSignUp] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [entered, setEntered] = useState(false) // signed in, waiting for the profile
+  const [entered, setEntered] = useState(false) // signed in, waiting for the session
   const [confirmEmail, setConfirmEmail] = useState('')
   const [errors, setErrors] = useState<AuthErrors>({})
   const [error, setError] = useState('')
   const copy = COPY[role]
   const other: Role = role === 'shelter' ? 'adopter' : 'shelter'
-  const myRole = profile?.role
+  const ready = !loading && !!profiles[role]
+  const otherProfile = profiles[other]
 
   useEffect(() => {
-    if (myRole === role && window.location.hash.startsWith('#/login')) leaveTo(homeFor(myRole))
-  }, [myRole, role])
-
-  // Signed in but the profile never came: don't leave the button spinning.
-  useEffect(() => {
-    if (!entered || loading || myRole) return
-    const timer = setTimeout(() => {
-      setEntered(false)
-      setError('Ingresaste, pero no pudimos cargar tu perfil. Actualizá la página.')
-    }, 3000)
-    return () => clearTimeout(timer)
-  }, [entered, loading, myRole])
+    if (ready && window.location.hash.startsWith('#/login')) leaveTo(homeFor(role))
+  }, [ready, role])
 
   async function submit(form: HTMLFormElement) {
     const data = new FormData(form)
@@ -79,24 +70,8 @@ export default function Login({ role }: { role: Role }) {
     setError('')
   }
 
-  if (myRole && myRole !== role) {
-    const isShelter = myRole === 'shelter'
-    return (
-      <section className="card mx-auto mt-4 max-w-md p-6 text-center" role="status">
-        <p className="text-5xl" aria-hidden="true">👋</p>
-        <h1 className="mt-3 text-2xl font-extrabold">¡Hola, {profile?.name}!</h1>
-        <p className="mt-2 text-muted">
-          {isShelter
-            ? 'Tu cuenta es de un refugio. Para adoptar, salí y creá otra cuenta con otro correo.'
-            : 'Tu cuenta es para adoptar. Si tenés un refugio, salí y creá otra cuenta con otro correo.'}
-        </p>
-        <button className="btn mt-5 w-full" onClick={() => leaveTo(homeFor(myRole))}>
-          {isShelter ? 'Ir a mi refugio' : 'Seguir'}
-        </button>
-      </section>
-    )
-  }
-  if (myRole) return <p className="py-16 text-center text-muted" role="status">Entrando…</p>
+  if (ready || (signedIn && loading)) return <p className="py-16 text-center text-muted" role="status">Entrando…</p>
+  if (signedIn) return <AddProfile role={role} knownName={otherProfile?.name} />
 
   if (confirmEmail) {
     return (
@@ -154,6 +129,45 @@ export default function Login({ role }: { role: Role }) {
           <a href={`#/login/${other}`} className="inline-block py-2 font-semibold text-leaf underline">{copy.otherLink}</a>
         </p>
       </div>
+    </section>
+  )
+}
+
+/** Signed in without this profile yet: the same login adds it. */
+function AddProfile({ role, knownName }: { role: Role; knownName?: string }) {
+  const { reload } = useSession()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  async function add(form: HTMLFormElement) {
+    const name = String(new FormData(form).get('name') ?? '').trim()
+    if (!name) { setError('Decinos tu nombre.'); return }
+    setBusy(true)
+    const { error } = await createProfile(role, name)
+    // 23505: it already existed, so loading it is enough.
+    if (error && error.code !== '23505') setError(authErrorMessage(error))
+    else await reload()
+    setBusy(false)
+  }
+
+  return (
+    <section className="card mx-auto mt-4 max-w-md p-6">
+      <p className="text-5xl" aria-hidden="true">👋</p>
+      <h1 className="mt-3 text-2xl font-extrabold">{knownName ? `¡Hola, ${knownName}!` : '¡Hola!'}</h1>
+      <p className="mt-2 text-muted">
+        {role === 'shelter'
+          ? 'Todavía no tenés un perfil de refugio. Lo sumamos a tu cuenta, separado del de adoptante.'
+          : 'Todavía no tenés un perfil para adoptar. Lo sumamos a tu cuenta, separado del de refugio.'}
+      </p>
+      <form noValidate className="mt-5 grid gap-4" onSubmit={(e) => { e.preventDefault(); void add(e.currentTarget) }}>
+        <Field label={COPY[role].nameLabel} name="name">
+          <input autoComplete="name" maxLength={80} defaultValue={role === 'adopter' ? '' : knownName} required />
+        </Field>
+        {error && <p role="alert" className="rounded-xl bg-alert/10 px-3 py-2 font-semibold text-alert">{error}</p>}
+        <button className="btn w-full" disabled={busy}>
+          {busy ? 'Un segundo…' : role === 'shelter' ? 'Crear perfil de refugio' : 'Crear perfil de adoptante'}
+        </button>
+      </form>
     </section>
   )
 }

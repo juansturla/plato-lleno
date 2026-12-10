@@ -6,7 +6,7 @@
 
 ## Decisions
 
-- Two sign-ins over one Supabase Auth (email + password); the role is stored in `profiles.role` at sign-up and never changes.
+- Two sign-ins over one Supabase Auth (email + password, Google later). One login can hold a shelter profile and an adopter profile, kept separate (`profiles` is keyed by user and role).
 - No shelter approval. One account owns one shelter.
 - Security lives in the database: column grants + RLS. Changes that cross owners go through functions.
 - Daily cap per pet (Argentina time) enforced inside `donate`; past it, or once adopted, money goes to the shelter's fund.

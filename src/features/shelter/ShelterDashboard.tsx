@@ -23,7 +23,8 @@ function LoadFailed({ message, reload }: { message: string; reload: () => Promis
 }
 
 export default function ShelterDashboard() {
-  const { loading, profile } = useSession()
+  const { loading, profiles } = useSession()
+  const profile = profiles.shelter
   const signedOut = !loading && !profile
   useEffect(() => {
     // Replace, so that "back" does not return here only to be sent away again.
@@ -31,13 +32,6 @@ export default function ShelterDashboard() {
   }, [signedOut])
 
   if (!profile) return <Loading />
-  if (profile.role !== 'shelter') return (
-    <div className="card mx-auto mt-6 max-w-xl p-6 text-center">
-      <h1 className="text-xl font-extrabold">Esta parte es para los refugios</h1>
-      <p className="mt-2 text-muted">Entraste con una cuenta para adoptar. ¡Hay un montón de mascotas esperándote!</p>
-      <a className="btn mt-4" href="#/">Ver mascotas</a>
-    </div>
-  )
   return <MyShelter key={profile.id} profile={profile} />
 }
 
@@ -55,7 +49,7 @@ function MyShelter({ profile }: { profile: Profile }) {
 async function loadAll(shelterId: string) {
   const [pets, requests, donations, feedings, fund] = await Promise.all([
     supabase.from('pets').select('*').eq('shelter_id', shelterId).order('created_at', { ascending: false }),
-    supabase.from('adoption_requests').select('*, pets(id, name, photo_url, status)').order('created_at', { ascending: false }),
+    supabase.from('adoption_requests').select('*, pets!inner(id, name, photo_url, status)').eq('pets.shelter_id', shelterId).order('created_at', { ascending: false }),
     supabase.from('donations').select('*, pets(name)').eq('shelter_id', shelterId).order('created_at', { ascending: false }).limit(15),
     supabase.from('feedings').select('*, pets!inner(name, shelter_id)').eq('pets.shelter_id', shelterId).order('created_at', { ascending: false }).limit(15),
     // ponytail: added up here, so it stops at the API's 1000 rows; add a database function past that.

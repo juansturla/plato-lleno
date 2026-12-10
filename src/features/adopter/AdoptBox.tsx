@@ -11,22 +11,22 @@ import { focusFirstError } from './focusFirstError'
 import ShelterContact from './ShelterContact'
 
 export default function AdoptBox({ pet }: { pet: PetWithShelter }) {
-  const { loading, profile } = useSession()
+  const { loading, profiles } = useSession()
+  const profile = profiles.adopter
   return (
     <section className="card p-5" aria-label={`Adoptar a ${pet.name}`}>
-      {loading ? <Waiting /> : profile?.role === 'adopter'
+      {loading ? <Waiting /> : profile
         ? <AdopterBox key={`${pet.id}:${profile.id}`} pet={pet} profile={profile} />
-        : <VisitorBox pet={pet} isShelter={profile?.role === 'shelter'} />}
+        : <VisitorBox pet={pet} />}
     </section>
   )
 }
 
 const Waiting = () => <p className="animate-pulse text-muted" role="status">Cargando…</p>
 
-function VisitorBox({ pet, isShelter }: { pet: PetWithShelter; isShelter: boolean }) {
+function VisitorBox({ pet }: { pet: PetWithShelter }) {
   const unavailable = unavailableText(pet.status, pet.name)
   if (unavailable) return <p className="font-semibold">{unavailable}</p>
-  if (isShelter) return <p className="text-muted">Estás con una cuenta de refugio. Para adoptar hace falta una cuenta de adoptante.</p>
   return (
     <>
       <h2 className="text-xl font-extrabold">¿Le das un hogar a {pet.name}?</h2>
