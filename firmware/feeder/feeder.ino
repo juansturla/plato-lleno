@@ -1,10 +1,14 @@
-// Plato Lleno feeder: asks Supabase for work every 2 s and drops one portion per feeding.
+// Plato Lleno feeder: every 2 s it asks Supabase what happened in all the shelters.
+// - a feeding: drops one portion
+// - a donation, to any shelter: blinks and shows who received it
+// - an adoption: a longer blink, and the servo stays still
 // ESP32 Dev Module. LCD1602 over I2C (SDA 21, SCL 22), hobby servo on GPIO 13.
 #include <Wire.h>
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
 #include <HTTPClient.h>
 #include <LiquidCrystal_I2C.h>
+#include "logic.h"
 #include "secrets.h"
 
 // ---------- The portion: adjust these ----------
@@ -20,12 +24,11 @@ const int SCL_PIN = 22;
 
 // ---------- Timing ----------
 const unsigned long POLL_MS = 2000;
+const unsigned long IDLE_SWAP_MS = 4000;  // idle screen: status, then total donated
 const unsigned long WIFI_RETRY_MS = 20000;
 const unsigned long LCD_RETRY_MS = 10000;
 const unsigned long SCROLL_MS = 350;
 const int HTTP_TIMEOUT_MS = 10000;
-
-struct Feeding { String id, pet, donor; };
 
 // ---------- Screen (everything here does nothing when there is no LCD) ----------
 
@@ -85,24 +88,14 @@ void wait(unsigned long ms) {
   while (millis() - start < ms) { drawLcd(); delay(20); }
 }
 
-// The LCD has no accents or emoji: á -> a, ñ -> n, and anything unknown is dropped.
-String toAscii(const String &in) {
-  static const char *LATIN1 =  // U+00C0 to U+00FF
-    "AAAAAAACEEEEIIIIDNOOOOOxOUUUUYTsaaaaaaaceeeeiiiidnooooo/ouuuuyty";
-  String out;
-  for (unsigned int i = 0; i < in.length();) {
-    uint8_t c = in[i];
-    int extra = c < 0x80 ? 0 : (c >> 5) == 6 ? 1 : (c >> 4) == 14 ? 2 : (c >> 3) == 30 ? 3 : 0;
-    uint32_t cp = extra == 0 ? c : c & (0x3F >> extra);
-    i++;
-    for (; extra > 0 && i < in.length() && (in[i] & 0xC0) == 0x80; extra--, i++) cp = (cp << 6) | (in[i] & 0x3F);
-    if (cp == '\\') out += '/';        // these two look different on this LCD
-    else if (cp == '~') out += '-';
-    else if (cp >= 32 && cp < 127) out += (char)cp;
-    else if (cp >= 0xC0 && cp <= 0xFF) out += LATIN1[cp - 0xC0];
+// Flashes the backlight: visible from far away, and needs no extra parts.
+void blink(int times, int ms) {
+  for (int i = 0; i < times && lcd; i++) {
+    lcd->noBacklight();
+    wait(ms);
+    lcd->backlight();
+    wait(ms);
   }
-  out.trim();
-  return out;
 }
 
 // ---------- Servo ----------
@@ -133,94 +126,20 @@ void dropPortion() {
   servoOff();
 }
 
-// ---------- Small JSON reader: [] or [{"key":"text",...}] ----------
-// donor_name is whatever a stranger typed, so strings are read one character at a time.
-
-void addUtf8(String &out, uint32_t cp) {
-  if (cp < 0x80) out += (char)cp;
-  else if (cp < 0x800) { out += (char)(0xC0 | cp >> 6); out += (char)(0x80 | (cp & 0x3F)); }
-  else { out += (char)(0xE0 | cp >> 12); out += (char)(0x80 | (cp >> 6 & 0x3F)); out += (char)(0x80 | (cp & 0x3F)); }
-}
-
-bool readString(const String &s, unsigned int &i, String &out) {
-  out = "";
-  if (i >= s.length() || s[i] != '"') return false;
-  for (i++; i < s.length(); i++) {
-    char c = s[i];
-    if (c == '"') { i++; return true; }
-    if (c != '\\') { out += c; continue; }
-    if (++i >= s.length()) return false;
-    switch (s[i]) {
-      case 'n': case 'r': case 't': case 'b': case 'f': out += ' '; break;
-      case 'u': {
-        if (i + 4 >= s.length()) return false;
-        uint32_t cp = 0;
-        for (int k = 1; k <= 4; k++) {
-          char h = s[i + k];
-          if (!isxdigit((unsigned char)h)) return false;
-          cp = cp * 16 + (h <= '9' ? h - '0' : (h | 32) - 'a' + 10);
-        }
-        i += 4;
-        if (cp) addUtf8(out, cp);
-        break;
-      }
-      default: out += s[i];  // \" \\ \/
-    }
-  }
-  return false;
-}
-
-void skipSpace(const String &s, unsigned int &i) {
-  while (i < s.length() && isspace((unsigned char)s[i])) i++;
-}
-
-bool isUuid(const String &s) {
-  if (s.length() != 36) return false;
-  for (char c : s) if (!isxdigit((unsigned char)c) && c != '-') return false;
-  return true;
-}
-
-// True only when the answer holds a feeding.
-bool parseFeeding(const String &s, Feeding &f) {
-  f = Feeding();
-  int brace = s.indexOf('{');
-  if (brace < 0) return false;
-  unsigned int i = brace + 1;
-  while (true) {
-    skipSpace(s, i);
-    if (i < s.length() && s[i] == ',') { i++; skipSpace(s, i); }
-    if (i >= s.length()) return false;
-    if (s[i] == '}') return isUuid(f.id);
-    String key, value;
-    if (!readString(s, i, key)) return false;
-    skipSpace(s, i);
-    if (i >= s.length() || s[i++] != ':') return false;
-    skipSpace(s, i);
-    if (i < s.length() && s[i] == '"') {
-      if (!readString(s, i, value)) return false;
-    } else {
-      while (i < s.length() && s[i] != ',' && s[i] != '}') i++;  // null or a number
-    }
-    if (key == "feeding_id") f.id = value;
-    else if (key == "pet_name") f.pet = value;
-    else if (key == "donor_name") f.donor = value;
-  }
-}
-
 // ---------- Supabase ----------
 
 // One connection stays open: a new HTTPS connection takes 3-5 s.
 WiFiClientSecure net;
 HTTPClient http;
 
-// Returns the HTTP status (negative: no connection).
-int callRpc(const char *name, const String &body, String &answer) {
+// Returns the HTTP status (negative: no connection). An empty body means GET.
+int callApi(const String &path, const String &body, String &answer) {
   answer = "";
   if (WiFi.status() != WL_CONNECTED) return -1;
-  if (!http.begin(net, String(SUPABASE_URL) + "/rest/v1/rpc/" + name)) return -1;
+  if (!http.begin(net, String(SUPABASE_URL) + "/rest/v1/" + path)) return -1;
   http.addHeader("apikey", SUPABASE_KEY);
-  http.addHeader("Content-Type", "application/json");
-  int code = http.POST(body);
+  if (body.length()) http.addHeader("Content-Type", "application/json");
+  int code = body.length() ? http.POST(body) : http.GET();
   if (code > 0 && code != 204) answer = http.getString();
   http.end();  // with setReuse(true) this keeps the connection open
   if (code < 0) net.stop();
@@ -231,7 +150,7 @@ void complete(const String &id) {
   String body = String("{\"p_token\":\"") + FEEDER_TOKEN + "\",\"p_feeding_id\":\"" + id + "\",\"p_ok\":true}";
   String answer;
   for (int i = 0; i < 5; i++) {
-    int code = callRpc("complete_feeding", body, answer);
+    int code = callApi("rpc/complete_feeding", body, answer);
     Serial.printf("complete_feeding: %d\n", code);
     // 4xx: the database already settled it (e.g. our first try got through), so stop.
     if ((code >= 200 && code < 300) || (code >= 400 && code < 500 && code != 429)) return;
@@ -257,6 +176,32 @@ void handle(const Feeding &f) {
   complete(f.id);
   show("Gracias " + donor + "!", pet + " feliz :)");
   wait(3000);
+}
+
+Donations donations;
+Adoptions adoptions;
+
+void announceDonation(const String &shelter, long long amount) {
+  String name = toAscii(shelter);
+  Serial.printf("donation: %s, %s\n", name.c_str(), pesos(amount).c_str());
+  show(name.length() ? name : String("Un refugio"), "Recibio " + pesos(amount));
+  blink(2, 200);
+  wait(1500);
+}
+
+void announceAdoption(const String &petName) {
+  String pet = toAscii(petName);
+  if (!pet.length()) pet = "Un amigo";
+  Serial.printf("adoption: %s\n", pet.c_str());
+  show(pet, "Ya tiene casa!!!");
+  blink(8, 250);
+  wait(3000);
+}
+
+void checkNews() {
+  String answer;
+  if (callApi("rpc/impact_stats", "{}", answer) == 200) donations.update(answer, announceDonation);
+  if (callApi("pets?select=id,name&status=eq.adopted&order=id&limit=100", "", answer) == 200) adoptions.update(answer, announceAdoption);
 }
 
 void keepWifi() {
@@ -311,8 +256,9 @@ void loop() {
 
   if (WiFi.status() == WL_CONNECTED && millis() - lastPoll >= POLL_MS) {
     lastPoll = millis();
+    checkNews();  // first, so a donation is announced before its food drops
     String answer;
-    int code = callRpc("claim_feeding", String("{\"p_token\":\"") + FEEDER_TOKEN + "\"}", answer);
+    int code = callApi("rpc/claim_feeding", String("{\"p_token\":\"") + FEEDER_TOKEN + "\"}", answer);
     state = code == 200 ? "WiFi OK, listo" : "Sin servidor...";
     if (code != 200) Serial.printf("claim_feeding: %d %s\n", code, answer.c_str());
     Feeding f;
@@ -321,6 +267,7 @@ void loop() {
       lastPoll = millis() - POLL_MS;  // there may be a queue
     }
   }
-  show("Plato Lleno", state);
+  bool showTotal = donations.total > 0 && (millis() / IDLE_SWAP_MS) % 2;
+  show("Plato Lleno", showTotal ? pesos(donations.total) + " donados" : String(state));
   wait(100);
 }

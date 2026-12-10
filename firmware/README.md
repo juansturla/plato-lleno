@@ -1,6 +1,13 @@
 # Feeder
 
-An ESP32 that asks Supabase for work every 2 s, drops one portion with a servo, and reports back.
+An ESP32 that checks Supabase every 2 s and reacts to every shelter:
+
+| What happened | LCD | Servo |
+|---|---|---|
+| A donation | Blinks twice, shows the shelter and the amount | Drops a portion, if the pet can still eat today |
+| An adoption | Blinks 8 times, shows the pet | Stays still |
+
+News from before it was turned on is never announced.
 
 ## Wiring
 
@@ -51,3 +58,9 @@ node --env-file=.env.local scripts/feeder-sim.mjs
 ```
 
 Unplug the ESP32 first: each feeding goes to whichever asks first.
+
+## Test the logic without the board
+
+```sh
+c++ -std=c++17 -Ifirmware/test firmware/test/logic_test.cpp -o /tmp/logic_test && /tmp/logic_test
+```
