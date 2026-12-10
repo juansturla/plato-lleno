@@ -1,0 +1,32 @@
+/* Motion for the public pages. Everything is still when the visitor asks for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .pl-kibble { animation: pl-kibble 0.6s cubic-bezier(0.3, 0, 0.6, 1) both; }
+  .pl-drop { animation: pl-drop 0.9s cubic-bezier(0.5, 0, 0.9, 0.6) both; }
+  .pl-pour { animation: pl-drop 0.9s cubic-bezier(0.5, 0, 0.9, 0.6) infinite both; }
+  .pl-in { animation: pl-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .pl-flash { animation: pl-flash 1.6s ease-out both; }
+  .pl-live { animation: pl-live 1.4s ease-in-out infinite; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pl-drop { display: none; }
+}
+
+@keyframes pl-kibble {
+  from { transform: translateY(-110px); opacity: 0; }
+  60% { transform: translateY(0); opacity: 1; }
+  78% { transform: translateY(-7px); }
+}
+@keyframes pl-drop {
+  from { transform: translateY(-130px); opacity: 0; }
+  15%, 85% { opacity: 1; }
+  to { transform: translateY(0); opacity: 0; }
+}
+@keyframes pl-in {
+  from { transform: translateY(14px); opacity: 0; }
+}
+@keyframes pl-flash {
+  from { background-color: var(--color-feed); color: var(--color-ink); }
+}
+@keyframes pl-live {
+  50% { opacity: 0.25; }
+}
