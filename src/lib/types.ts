@@ -1,0 +1,21 @@
+// Rows as the database returns them. Keep in sync with supabase/migrations.
+export type Role = 'shelter' | 'adopter'
+export type Profile = { id: string; role: Role; name: string }
+export type Shelter = { id: string; owner_id: string; name: string; barrio: string; description: string; phone: string; created_at: string }
+export type Species = 'dog' | 'cat' | 'other'
+export type PetStatus = 'available' | 'in_treatment' | 'adopted'
+export type Pet = {
+  id: string; shelter_id: string; name: string; species: Species; sex: 'female' | 'male' | 'unknown'
+  age: string; size: 'small' | 'medium' | 'large'; status: PetStatus; story: string
+  photo_url: string | null; daily_portions: number; created_at: string
+}
+export type PetWithShelter = Pet & { shelters: Pick<Shelter, 'id' | 'name' | 'barrio' | 'phone'> }
+export type FeedingStatus = 'pending' | 'dispensing' | 'done' | 'failed'
+export type Feeding = { id: string; pet_id: string; donor_name: string; source: 'donation' | 'schedule' | 'twitch'; status: FeedingStatus; created_at: string; done_at: string | null }
+export type Donation = { id: string; pet_id: string; shelter_id: string; donor_name: string; amount: number; outcome: 'feeding' | 'fund'; created_at: string }
+export type RequestStatus = 'pending' | 'accepted' | 'rejected'
+export type AdoptionRequest = {
+  id: string; pet_id: string; applicant_id: string; applicant_name: string; phone: string
+  housing: string; message: string; status: RequestStatus; created_at: string
+}
+export type DonateResult = { outcome: 'feeding' | 'fund'; feeding_id: string | null }

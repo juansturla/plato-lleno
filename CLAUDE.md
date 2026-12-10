@@ -1,0 +1,48 @@
+# Plato Lleno
+
+A site where Rosario animal shelters list their pets: people apply to adopt one, or donate and make an ESP32 feeder drop food. Built in a 90-minute Supabase hackathon.
+
+**Start here:** read [docs/superpowers/specs/2026-12-10-plato-lleno-design.md](docs/superpowers/specs/2026-12-10-plato-lleno-design.md).
+
+## Repo
+
+- Local git only, no remote. Pushing happens only when Juan says so.
+- Supabase project `supabase-hackaton` (ref `gutnzfkphswokhkrvsoy`). Changing it (`db push`, `db query`, `config push`) needs Juan's OK first.
+
+## Environment
+
+- Node 26: `export PATH="$HOME/.nvm/versions/node/v26.13.1/bin:$PATH"` in a non-interactive shell.
+- `.env.local` (git-ignored): Supabase URL, publishable key, `FEEDER_TOKEN`, `DEMO_PASSWORD`. Never print or commit it. Never use a secret key.
+
+## Commands
+
+```sh
+npm run dev      # Vite dev server
+npm test         # vitest run
+npm run lint     # oxlint
+npm run build    # tsc -b && vite build
+```
+
+Before calling work done: `npm test && npm run lint && npm run build` must all pass.
+
+## Architecture
+
+```
+supabase/migrations/   tables, rules (RLS + grants), actions (donate, decide_adoption, claim_feeding, complete_feeding)
+src/lib/               supabase client, row types, session (useSession), useLive (load + Realtime), hash route
+src/features/public/   gallery, pet page, donate box, live feedings
+src/features/adopter/  both sign-ins, adoption form, my applications
+src/features/shelter/  shelter dashboard: profile, pets, adoption inbox, activity
+firmware/feeder/       ESP32 sketch (servo + LCD); secrets.h is git-ignored
+scripts/               sample data, simulated feeder
+```
+
+## Conventions
+
+- Code, comments, commits and docs in English. Interface text in Spanish from Rosario ("vos").
+- Phone first: check at 360 and 390 px wide.
+- **TDD is the rule** for pure logic: it lives in `.ts` files with colocated `*.test.ts`, out of components. No component tests.
+- Pin dependencies to existing majors; don't add one when a few lines will do.
+- Tailwind v4, CSS-first: tokens and `.card`, `.btn`, `.btn-feed`, `.btn-ghost`, `.field`, `.label`, `.chip` are in `src/index.css`.
+- Never add co-author or AI attribution to commits or PRs.
+- Commit to `main`; push only when asked.

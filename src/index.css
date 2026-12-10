@@ -1,0 +1,27 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Bricolage Grotesque', system-ui, sans-serif;
+  --color-paper: #f2f7f4;
+  --color-ink: #10312a;
+  --color-muted: #55706a;
+  --color-line: #d3e2db;
+  --color-leaf: #0f7a5a;   /* adopt, primary */
+  --color-feed: #ffb627;   /* feed, donate */
+  --color-alert: #c43d3d;
+}
+
+@layer base {
+  body { @apply bg-paper text-ink font-sans; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-leaf; }
+}
+
+@layer components {
+  .card { @apply rounded-2xl border border-line bg-white; }
+  .btn { @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full bg-leaf px-5 font-semibold text-white disabled:cursor-default disabled:opacity-50; }
+  .btn-feed { @apply bg-feed text-ink; }
+  .btn-ghost { @apply border border-line bg-white text-ink; }
+  .field { @apply min-h-11 w-full rounded-xl border border-line bg-white px-3 py-2; }
+  .label { @apply mb-1 block text-sm font-semibold; }
+  .chip { @apply inline-flex items-center rounded-full border border-line bg-white px-3 py-1 text-sm; }
+}
