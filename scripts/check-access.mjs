@@ -137,6 +137,69 @@ try {
     const { error } = await anon.rpc('claim_feeding', { p_token: 'wrong-token' })
     return error?.message.includes('unknown_device') || `expected unknown_device, got ${error ? error.message : 'an answer'}`
   })
+
+  console.log('\nTwo profiles, one login')
+  const rolesOf = async (client) => must(await client.from('profiles').select('role'), 'read profiles').map((p) => p.role).sort().join()
+  await check('a shelter login can add an adopter profile', async () => {
+    for (const client of [c1, c2]) {
+      const { error } = await client.from('profiles').insert({ role: 'adopter', name: 'Prueba' })
+      if (error && error.code !== '23505') return error.message // 23505: added on an earlier run
+    }
+    return (await rolesOf(c1)) === 'adopter,shelter' && (await rolesOf(c2)) === 'adopter,shelter'
+  })
+  await check('nobody can create a profile for someone else', async () => {
+    const { error } = await ca.from('profiles').insert({ id: one.userId, role: 'adopter', name: 'hackeado' })
+    return error?.code === '42501' || `expected "permission denied", got ${error ? error.message : 'an answer'}`
+  })
+  await check('a shelter cannot apply for its own pet', async () => {
+    await c1.from('adoption_requests').insert({ pet_id: petA.id, applicant_name: 'Prueba', phone: '341 000-0000' })
+    return (await requestsOf(c1, petA.id)).length === 1
+  })
+  await check('with both profiles, a login can apply to another shelter', async () => {
+    must(await c2.from('adoption_requests').insert({ pet_id: petA.id, applicant_name: 'Prueba', phone: '341 000-0000' }), 'apply')
+    return (await requestsOf(c1, petA.id)).length === 2
+  })
+  await check('its own application stays out of its shelter inbox', async () => {
+    const inbox = must(await c2.from('adoption_requests').select('pet_id, pets!inner(shelter_id)').eq('pets.shelter_id', shelter2.id), 'read inbox')
+    return inbox.every((r) => r.pet_id !== petA.id)
+  })
+
+  console.log('\nAdoption decision')
+  await check('accepting adopts the pet and rejects the others', async () => {
+    must(await c1.rpc('decide_adoption', { p_request_id: request.id, p_accept: true }), 'accept')
+    const all = await requestsOf(c1, petA.id)
+    return (await readPet(petA.id)).status === 'adopted'
+      && all.length > 1 && all.every((r) => r.status === (r.id === request.id ? 'accepted' : 'rejected'))
+  })
+  await check('a decision cannot be taken twice', async () =>
+    (await c1.rpc('decide_adoption', { p_request_id: request.id, p_accept: false })).error?.message.includes('already_decided') === true)
+
+  console.log('\nDonations')
+  const donate = (pet, amount = 500) => anon.rpc('donate', { p_pet_id: pet.id, p_amount: amount, p_donor_name: TEST_DONOR })
+  await check('donating to an adopted pet goes to the fund', async () => must(await donate(petA), 'donate').outcome === 'fund')
+  await check('amounts out of range are refused', async () => {
+    for (const amount of [0, -500, 99, 1_000_001]) {
+      if (!(await donate(petB, amount)).error?.message.includes('invalid_amount')) return `${amount} was accepted`
+    }
+    return true
+  })
+  await check('simultaneous donations never pass the daily limit', async () => {
+    must(await c1.from('pets').update({ daily_portions: 2 }).eq('id', petB.id), 'set limit')
+    const results = await Promise.all(Array.from({ length: 6 }, () => donate(petB)))
+    const fed = results.filter((r) => must(r, 'donate').outcome === 'feeding').length
+    return fed === 2 || `${fed} portions served, expected 2`
+  })
+
+  console.log('\nImpact page')
+  await check('anyone can read totals, and they match', async () => {
+    const row = must(await anon.rpc('impact_stats'), 'impact_stats').find((r) => r.shelter_id === shelter1.id)
+    const own = must(await c1.from('donations').select('amount').eq('shelter_id', shelter1.id), 'own donations')
+    return row.donations === own.length && row.donated === own.reduce((n, d) => n + d.amount, 0)
+  })
+  await check('totals reveal no donor or applicant', async () => {
+    const rows = must(await anon.rpc('impact_stats'), 'impact_stats')
+    return Object.keys(rows[0]).sort().join() === 'barrio,donated,donations,meals,name,pending_requests,shelter_id'
+  })
 } catch (error) {
   failures++
   console.error(`FAIL  could not finish: ${error.message}`)

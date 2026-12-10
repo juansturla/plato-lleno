@@ -21,6 +21,9 @@ npm run dev      # Vite dev server
 npm test         # vitest run
 npm run lint     # oxlint
 npm run build    # tsc -b && vite build
+npm run seed           # sample data
+npm run check:access   # database rules, against the real project
+npm run feeder:sim     # simulated feeder
 ```
 
 Before calling work done: `npm test && npm run lint && npm run build` must all pass.
@@ -33,6 +36,7 @@ src/lib/               supabase client, row types, session (useSession), useLive
 src/features/public/   gallery, pet page, donate box, live feedings
 src/features/adopter/  both sign-ins, adoption form, my applications
 src/features/shelter/  shelter dashboard: profile, pets, adoption inbox, activity
+src/features/impact/   public totals page for the projector
 firmware/feeder/       ESP32 sketch (servo + LCD); secrets.h is git-ignored
 scripts/               sample data, simulated feeder
 ```

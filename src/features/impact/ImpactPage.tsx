@@ -66,13 +66,13 @@ export default function ImpactPage() {
                     <span className="min-w-0">
                       <span className="block text-xl font-extrabold break-words">{s.name}</span>
                       <span className="block text-sm text-muted">
-                        {[s.barrio, `${s.pets.length} mascotas`, `${s.adopted} adoptadas`,
-                          s.pending_requests > 0 && `${s.pending_requests} solicitudes`].filter(Boolean).join(' · ')}
+                        {[s.barrio, plural(s.pets.length, 'mascota'), plural(s.adopted, 'adopción', 'adopciones'),
+                          s.pending_requests > 0 && plural(s.pending_requests, 'solicitud', 'solicitudes')].filter(Boolean).join(' · ')}
                       </span>
                     </span>
-                    <span className="text-right">
+                    <span className="sm:text-right">
                       <span className="block text-xl font-extrabold tabular-nums">{money(s.donated)}</span>
-                      <span className="block text-sm text-muted">{s.meals} porciones</span>
+                      <span className="block text-sm text-muted">{plural(s.meals, 'porción', 'porciones')}</span>
                     </span>
                   </summary>
                   {s.pets.length === 0 ? <p className="mt-4 text-muted">Todavía no cargó mascotas.</p> : (
@@ -118,9 +118,11 @@ export default function ImpactPage() {
 
 function Stat({ value, label }: { value: number; label: string }) {
   return (
-    <div className="flex flex-col-reverse">
+    <div className="flex flex-col-reverse justify-end">
       <dt>{label}</dt>
       <dd className="text-4xl font-extrabold tabular-nums">{value}</dd>
     </div>
   )
 }
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`

@@ -17,16 +17,12 @@ export default function App() {
         <a href="#/" className="text-xl font-extrabold">🐾 Plato Lleno</a>
         <nav className="flex flex-wrap items-center gap-2 text-sm">
           <a className="chip" href="#/impacto">Impacto</a>
-          {(profiles.adopter || !profiles.shelter) && (
-            <a className="chip" href={profiles.adopter ? '#/me' : '#/login/adopter'}>
-              {profiles.adopter ? 'Mis solicitudes' : 'Quiero adoptar'}
-            </a>
-          )}
-          {(profiles.shelter || !profiles.adopter) && (
-            <a className="chip" href={profiles.shelter ? '#/shelter' : '#/login/shelter'}>
-              {profiles.shelter ? 'Mi refugio' : 'Soy refugio'}
-            </a>
-          )}
+          <a className="chip" href={profiles.adopter ? '#/me' : '#/login/adopter'}>
+            {profiles.adopter ? 'Mis solicitudes' : 'Quiero adoptar'}
+          </a>
+          <a className="chip" href={profiles.shelter ? '#/shelter' : '#/login/shelter'}>
+            {profiles.shelter ? 'Mi refugio' : 'Soy refugio'}
+          </a>
           {signedIn && <button className="chip cursor-pointer" onClick={() => void signOut()}>Salir</button>}
         </nav>
       </header>
