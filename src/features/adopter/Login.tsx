@@ -5,6 +5,7 @@ import { homeFor } from './afterLogin'
 import { authErrorMessage, validateAuth, type AuthErrors } from './auth'
 import Field from './Field'
 import { focusFirstError } from './focusFirstError'
+import { OneClickButtons } from './OneClick'
 
 const COPY = {
   adopter: {
@@ -96,6 +97,7 @@ export default function Login({ role }: { role: Role }) {
       </div>
 
       <div className="p-6">
+        <OneClickButtons role={role} disabled={working} />
         <div className="grid grid-cols-2 gap-1 rounded-full bg-paper p-1" role="group" aria-label="Tipo de ingreso">
           {[false, true].map((value) => (
             <button key={String(value)} type="button" aria-pressed={isSignUp === value} disabled={working}

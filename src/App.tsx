@@ -3,6 +3,7 @@ import { useRoute } from './lib/useRoute'
 import Gallery from './features/public/Gallery'
 import PetPage from './features/public/PetPage'
 import Login from './features/adopter/Login'
+import { useFinishOneClick } from './features/adopter/OneClick'
 import MyApplications from './features/adopter/MyApplications'
 import ImpactPage from './features/impact/ImpactPage'
 import ShelterDashboard from './features/shelter/ShelterDashboard'
@@ -11,6 +12,7 @@ const VOTE_URL = 'https://supabase.com/builderday/city/rosario/p/plato-lleno'
 
 export default function App() {
   const session = useLoadSession()
+  useFinishOneClick(session)
   const route = useRoute()
   const { profiles, signedIn } = session
   return (
