@@ -88,19 +88,16 @@ try {
   console.log('\nAdoption requests')
   await check('shelter 1 does see the request for its pet', async () => (await requestsOf(c1, petA.id)).length === 1)
   await check('shelter 2 cannot see requests for pets of shelter 1', async () => (await requestsOf(c2, petA.id)).length === 0)
-  const stillPending = async () =>
-    (await requestsOf(ca, petA.id))[0]?.status === 'pending' && (await readPet(petA.id))?.status === 'available'
-  await check('adopter cannot accept their own request', async () => {
-    await ca.rpc('decide_adoption', { p_request_id: request.id, p_accept: true })
-    return stillPending()
-  })
+  await check('applying adopts the pet at once, with no confirmation', async () =>
+    (await requestsOf(ca, petA.id))[0]?.status === 'accepted' && (await readPet(petA.id))?.status === 'adopted')
+  const untouched = async () => (await requestsOf(ca, petA.id))[0]?.status === 'accepted'
   await check('shelter 2 cannot decide a request of shelter 1', async () => {
-    await c2.rpc('decide_adoption', { p_request_id: request.id, p_accept: true })
-    return stillPending()
+    await c2.rpc('decide_adoption', { p_request_id: request.id, p_accept: false })
+    return untouched()
   })
   await check('adopter cannot edit the status of their request', async () => {
-    await ca.from('adoption_requests').update({ status: 'accepted' }).eq('id', request.id)
-    return stillPending()
+    await ca.from('adoption_requests').update({ status: 'rejected' }).eq('id', request.id)
+    return untouched()
   })
   await check('nobody can insert an already accepted request', async () => {
     const row = { pet_id: petB.id, applicant_name: 'Prueba', phone: '341 000-0000', status: 'accepted' }
@@ -152,27 +149,19 @@ try {
     return error?.code === '42501' || `expected "permission denied", got ${error ? error.message : 'an answer'}`
   })
   await check('a shelter cannot apply for its own pet', async () => {
-    await c1.from('adoption_requests').insert({ pet_id: petA.id, applicant_name: 'Prueba', phone: '341 000-0000' })
-    return (await requestsOf(c1, petA.id)).length === 1
+    await c1.from('adoption_requests').insert({ pet_id: petB.id, applicant_name: 'Prueba', phone: '341 000-0000' })
+    return (await readPet(petB.id)).status === 'available'
   })
-  await check('with both profiles, a login can apply to another shelter', async () => {
-    must(await c2.from('adoption_requests').insert({ pet_id: petA.id, applicant_name: 'Prueba', phone: '341 000-0000' }), 'apply')
-    return (await requestsOf(c1, petA.id)).length === 2
+  await check('an adopted pet cannot be adopted again', async () => {
+    const { error } = await c2.from('adoption_requests').insert({ pet_id: petA.id, applicant_name: 'Prueba', phone: '341 000-0000' })
+    return error?.code === '42501' && (await requestsOf(c1, petA.id)).length === 1
   })
-  await check('its own application stays out of its shelter inbox', async () => {
+  await check('with both profiles, a login adopts elsewhere without it reaching its own inbox', async () => {
+    const petC = must(await c1.from('pets').insert({ ...base, name: `${TEST_PET} C` }).select().single(), 'add pet')
+    must(await c2.from('adoption_requests').insert({ pet_id: petC.id, applicant_name: 'Prueba', phone: '341 000-0000' }), 'adopt')
     const inbox = must(await c2.from('adoption_requests').select('pet_id, pets!inner(shelter_id)').eq('pets.shelter_id', shelter2.id), 'read inbox')
-    return inbox.every((r) => r.pet_id !== petA.id)
+    return (await readPet(petC.id)).status === 'adopted' && inbox.every((r) => r.pet_id !== petC.id)
   })
-
-  console.log('\nAdoption decision')
-  await check('accepting adopts the pet and rejects the others', async () => {
-    must(await c1.rpc('decide_adoption', { p_request_id: request.id, p_accept: true }), 'accept')
-    const all = await requestsOf(c1, petA.id)
-    return (await readPet(petA.id)).status === 'adopted'
-      && all.length > 1 && all.every((r) => r.status === (r.id === request.id ? 'accepted' : 'rejected'))
-  })
-  await check('a decision cannot be taken twice', async () =>
-    (await c1.rpc('decide_adoption', { p_request_id: request.id, p_accept: false })).error?.message.includes('already_decided') === true)
 
   console.log('\nDonations')
   const donate = (pet, amount = 500) => anon.rpc('donate', { p_pet_id: pet.id, p_amount: amount, p_donor_name: TEST_DONOR })
@@ -188,6 +177,13 @@ try {
     const results = await Promise.all(Array.from({ length: 6 }, () => donate(petB)))
     const fed = results.filter((r) => must(r, 'donate').outcome === 'feeding').length
     return fed === 2 || `${fed} portions served, expected 2`
+  })
+
+  await check('when two people adopt at the same moment, only one gets the pet', async () => {
+    const row = { pet_id: petB.id, applicant_name: 'Prueba', phone: '341 000-0000' }
+    const results = await Promise.all([ca, c2].map((client) => client.from('adoption_requests').insert(row)))
+    const all = await requestsOf(c1, petB.id)
+    return results.filter((r) => !r.error).length === 1 && all.length === 1 && all[0].status === 'accepted'
   })
 
   console.log('\nImpact page')

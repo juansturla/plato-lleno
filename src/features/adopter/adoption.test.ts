@@ -29,9 +29,11 @@ describe('applyError', () => {
 describe('statusInfo', () => {
   it('names each status', () => {
     expect(statusInfo('pending', 'Luna').label).toBe('Pendiente')
-    expect(statusInfo('accepted', 'Luna').label).toBe('Aceptada')
+    expect(statusInfo('accepted', 'Luna').label).toBe('Confirmada')
     expect(statusInfo('rejected', 'Luna').label).toBe('No aceptada')
   })
+  it('says the adoption is confirmed, not that a shelter approved it', () =>
+    expect(statusInfo('accepted', 'Luna')).toMatchObject({ label: 'Confirmada', text: expect.stringMatching(/confirmada/) }))
   it('names the pet when celebrating', () => expect(statusInfo('accepted', 'Luna').title).toContain('Luna'))
 })
 

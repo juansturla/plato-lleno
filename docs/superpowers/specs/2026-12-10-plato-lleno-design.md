@@ -7,6 +7,7 @@
 ## Decisions
 
 - Two sign-ins over one Supabase Auth (email + password, Google later). One login can hold a shelter profile and an adopter profile, kept separate (`profiles` is keyed by user and role).
+- No adoption confirmation: the first request for an available pet adopts it (a trigger on `adoption_requests`).
 - No shelter approval. One account owns one shelter.
 - Security lives in the database: column grants + RLS. Changes that cross owners go through functions.
 - Daily cap per pet (Argentina time) enforced inside `donate`; past it, or once adopted, money goes to the shelter's fund.

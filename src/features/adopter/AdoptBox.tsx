@@ -30,7 +30,7 @@ function VisitorBox({ pet }: { pet: PetWithShelter }) {
   return (
     <>
       <h2 className="text-xl font-extrabold">¿Le das un hogar a {pet.name}?</h2>
-      <p className="mt-1 text-muted">Completás una solicitud corta y el refugio te contacta.</p>
+      <p className="mt-1 text-muted">Completás un formulario corto y la adopción se confirma en el momento.</p>
       <button className="btn mt-4 w-full" onClick={() => { saveAfterLogin(window.location.hash); go('#/login/adopter') }}>
         Quiero adoptar
       </button>
@@ -62,7 +62,7 @@ function AdopterBox({ pet, profile }: { pet: PetWithShelter; profile: Profile })
     return (
       <div role="status">
         <p className="text-4xl" aria-hidden="true">{info.emoji}</p>
-        <span className={`chip mt-2 font-semibold ${info.badge}`}>Solicitud: {info.label.toLowerCase()}</span>
+        <span className={`chip mt-2 font-semibold ${info.badge}`}>Adopción: {info.label.toLowerCase()}</span>
         <h2 className="mt-2 text-xl font-extrabold">{info.title}</h2>
         <p className="mt-1 text-muted">{info.text}</p>
         {request.status === 'accepted' && <ShelterContact shelter={pet.shelters} />}
@@ -103,7 +103,7 @@ function ApplyForm({ pet, profile, onSent }: { pet: PetWithShelter; profile: Pro
   return (
     <>
       <h2 className="text-xl font-extrabold">¿Le das un hogar a {pet.name}?</h2>
-      <p className="mt-1 text-muted">Tu solicitud le llega a {pet.shelters.name}.</p>
+      <p className="mt-1 text-muted">La adopción se confirma en el momento y le avisamos a {pet.shelters.name}.</p>
       <form noValidate className="mt-4 grid gap-4" onSubmit={(e) => { e.preventDefault(); void submit(e.currentTarget) }}>
         <Field label="Tu nombre" name="applicant_name" error={errors.applicant_name}>
           <input defaultValue={profile.name} autoComplete="name" maxLength={80} required />
@@ -121,7 +121,7 @@ function ApplyForm({ pet, profile, onSent }: { pet: PetWithShelter; profile: Pro
           <textarea rows={3} maxLength={1000} placeholder="Quiénes son en casa, si hay otros animales…" />
         </Field>
         {error && <p role="alert" className="rounded-xl bg-alert/10 px-3 py-2 font-semibold text-alert">{error}</p>}
-        <button className="btn w-full" disabled={busy}>{busy ? 'Enviando…' : 'Enviar mi solicitud'}</button>
+        <button className="btn w-full" disabled={busy}>{busy ? 'Enviando…' : `Adoptar a ${pet.name}`}</button>
       </form>
     </>
   )

@@ -19,3 +19,11 @@ All from Wikimedia Commons, resized to 960 px. The animals' names and stories on
 | gato-gris.jpg | Stephanemartin | CC BY-SA 3.0 | [Commons](https://commons.wikimedia.org/wiki/File:Chartreux-cat-edouard-marie.jpg) |
 | gatito.jpg | Marie-Lan Nguyen | CC BY 2.5 | [Commons](https://commons.wikimedia.org/wiki/File:Golden_tabby_and_white_kitten_n01.jpg) |
 | gata-ojos-miel.jpg | Lucarelli | CC BY-SA 3.0 | [Commons](https://commons.wikimedia.org/wiki/File:Gatta_randagia_Livorno.JPG) |
+| perro-fernet.jpg | Amélie Tsaag Valren | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Border_Collie_noir_et_blanc_de_4_ans_%282%29.jpg) |
+| perra-milonga.jpg | MVeillet | Public domain | [Commons](https://commons.wikimedia.org/wiki/File:Chienne_croisee.jpg) |
+| perro-choripan.jpg | Bicanski | CC0 | [Commons](https://commons.wikimedia.org/wiki/File:Bassotto_tedesco.jpg) |
+| gata-dulce.jpg | Terragio67 | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Calico_cat,_-_Assisi,_Italy.jpg) |
+| gato-alfajor.jpg | Amélie Tsaag Valren | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Naro,_blue-eyed_cross-siamese_cat,_at_Josselin_04.jpg) |
+| gato-chimichurri.jpg | Augustus Binu : flickr | CC BY-SA 3.0 | [Commons](https://commons.wikimedia.org/wiki/File:Domestic_Cat_Face_Shot.jpg) |
+| conejo-tango.jpg | Friedrich Haag | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Heimtier_004_2023_08_26.jpg) |
+| cobaya-medialuna.jpg | Gzen92 | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Cochon_d%27Inde_%28Cavia_porcellus%29_%282%29.jpg) |

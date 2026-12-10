@@ -23,8 +23,8 @@ export function validateApplication(input: Application) {
 export function applyError(error: { code?: string }): { alreadyApplied: true } | { alreadyApplied?: false; message: string } {
   if (error.code === '23505') return { alreadyApplied: true }
   // The database refuses requests for a pet that is no longer available.
-  if (error.code === '42501') return { message: 'No pudimos enviar tu solicitud: quizás ya no está disponible. Actualizá la página y fijate.' }
-  return { message: 'No pudimos enviar tu solicitud. Probá de nuevo.' }
+  if (error.code === '42501') return { message: 'Alguien llegó antes o ya no está disponible. Actualizá la página y fijate.' }
+  return { message: 'No pudimos completar la adopción. Probá de nuevo.' }
 }
 
 export function statusInfo(status: RequestStatus, petName: string): { label: string; emoji: string; title: string; text: string; badge: string } {
@@ -34,8 +34,8 @@ export function statusInfo(status: RequestStatus, petName: string): { label: str
       text: `El refugio la está mirando. Apenas decida sobre ${petName}, lo vas a ver acá.`,
     }
     case 'accepted': return {
-      label: 'Aceptada', emoji: '🎉', title: `¡${petName} se va a casa con vos!`, badge: 'border-leaf bg-leaf text-white',
-      text: 'El refugio aceptó tu solicitud.',
+      label: 'Confirmada', emoji: '🎉', title: `¡${petName} se va a casa con vos!`, badge: 'border-leaf bg-leaf text-white',
+      text: 'La adopción quedó confirmada.',
     }
     case 'rejected': return {
       label: 'No aceptada', emoji: '💛', title: 'Esta vez no pudo ser',
