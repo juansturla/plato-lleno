@@ -10,7 +10,7 @@ import { rankShelters, totals, type ImpactRow } from './impact'
 async function load() {
   const [stats, pets, feedings] = await Promise.all([
     supabase.rpc('impact_stats'),
-    supabase.from('pets').select('*, shelters(id, name, barrio, phone)').order('created_at'),
+    supabase.from('pets').select('*, shelters(id, name, barrio, phone, has_feeder)').order('created_at'),
     supabase.from('feedings').select('*').order('created_at', { ascending: false }).limit(6),
   ])
   for (const r of [stats, pets, feedings]) if (r.error) throw r.error
@@ -45,7 +45,7 @@ export default function ImpactPage() {
       <section className="rounded-3xl bg-ink p-6 text-paper sm:p-10">
         <h1 className="font-semibold text-feed">Todo Plato Lleno, en vivo</h1>
         <p className="mt-2 text-5xl leading-none font-extrabold tracking-tight tabular-nums sm:text-8xl">{money(t.donated)}</p>
-        <p className="mt-2 text-lg">donados en {t.donations} {t.donations === 1 ? 'donación' : 'donaciones'} (pagos simulados)</p>
+        <p className="mt-2 text-lg">donados en {t.donations} {t.donations === 1 ? 'donación' : 'donaciones'}</p>
         <dl className="mt-8 grid grid-cols-2 gap-6 sm:grid-cols-4">
           <Stat value={t.meals} label="porciones servidas" />
           <Stat value={t.adopted} label={t.adopted === 1 ? 'adopción' : 'adopciones'} />

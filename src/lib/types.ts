@@ -7,9 +7,10 @@ export type PetStatus = 'available' | 'in_treatment' | 'adopted'
 export type Pet = {
   id: string; shelter_id: string; name: string; species: Species; sex: 'female' | 'male' | 'unknown'
   age: string; size: 'small' | 'medium' | 'large'; status: PetStatus; story: string
-  photo_url: string | null; daily_portions: number; created_at: string
+  photo_url: string | null; daily_portions: number; created_at: string; archived_at: string | null
 }
-export type PetWithShelter = Pet & { shelters: Pick<Shelter, 'id' | 'name' | 'barrio' | 'phone'> }
+/** `has_feeder` is computed by the database: select it by name, `shelters(..., has_feeder)`. */
+export type PetWithShelter = Pet & { shelters: Pick<Shelter, 'id' | 'name' | 'barrio' | 'phone'> & { has_feeder: boolean } }
 export type FeedingStatus = 'pending' | 'dispensing' | 'done' | 'failed'
 export type Feeding = { id: string; pet_id: string; donor_name: string; source: 'donation' | 'schedule' | 'twitch'; status: FeedingStatus; created_at: string; done_at: string | null }
 export type Donation = { id: string; pet_id: string; shelter_id: string; donor_name: string; amount: number; outcome: 'feeding' | 'fund'; created_at: string }

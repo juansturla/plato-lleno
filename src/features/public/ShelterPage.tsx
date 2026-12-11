@@ -4,7 +4,7 @@ import type { Feeding, PetWithShelter, Shelter } from '../../lib/types'
 import { useLive } from '../../lib/useLive'
 import { telHref } from '../adopter/adoption'
 import type { ImpactRow } from '../impact/impact'
-import { byMeal, isServing, money, portionsToday } from './logic'
+import { byMeal, isServing, money, portionsToday, visiblePets } from './logic'
 import { LoadError, PetCard } from './parts'
 import { useNow } from './useNow'
 
@@ -12,8 +12,8 @@ async function loadShelter(id: string) {
   // A day back is enough to count today's portions.
   const since = new Date(Date.now() - 86_400_000).toISOString()
   const [shelter, pets, feedings, stats] = await Promise.all([
-    supabase.from('shelters').select('id, name, barrio, description, phone').eq('id', id).maybeSingle(),
-    supabase.from('pets').select('*, shelters(id, name, barrio, phone)').eq('shelter_id', id),
+    supabase.from('shelters').select('id, name, barrio, description, phone, has_feeder').eq('id', id).maybeSingle(),
+    supabase.from('pets').select('*, shelters(id, name, barrio, phone, has_feeder)').eq('shelter_id', id),
     supabase.from('feedings').select('*, pets!inner(shelter_id)').eq('pets.shelter_id', id)
       .gte('created_at', since).order('created_at', { ascending: false }),
     supabase.rpc('impact_stats'),
@@ -23,7 +23,7 @@ async function loadShelter(id: string) {
   for (const r of [shelter, pets, feedings]) if (r.error) throw r.error
   return {
     loadedAt: Date.now(),
-    shelter: shelter.data as Omit<Shelter, 'owner_id' | 'created_at'> | null,
+    shelter: shelter.data as (Omit<Shelter, 'owner_id' | 'created_at'> & { has_feeder: boolean }) | null,
     pets: pets.data as PetWithShelter[],
     feedings: feedings.data as Feeding[],
     // The page still works without the totals.
@@ -65,8 +65,13 @@ export default function ShelterPage({ id }: { id: string }) {
     )
   }
 
-  const { hungry, rest } = byMeal(pets, feedings, now)
-  const next = hungry[0]
+  // With a feeder, pets are grouped by who can eat now; without one, by who still needs a home.
+  const feeder = shelter.has_feeder
+  const listed = visiblePets(pets, { species: 'all', size: 'all', onlyAvailable: false })
+  const { hungry, rest } = feeder
+    ? byMeal(pets, feedings, now)
+    : { hungry: listed.filter((p) => p.status !== 'adopted'), rest: listed.filter((p) => p.status === 'adopted') }
+  const next = feeder ? hungry[0] : undefined
   const cards = (list: PetWithShelter[]) => (
     <ul className="mt-3 grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
       {list.map((pet) => (
@@ -98,9 +103,9 @@ export default function ShelterPage({ id }: { id: string }) {
             )}
           </div>
         </div>
-        {stats && (
+        {stats && feeder && (
           <dl className="grid grid-cols-2 gap-5 border-t border-paper/25 pt-5 lg:border-t-0 lg:pt-0">
-            <Stat value={money(stats.donated)} label="donados (pagos simulados)" />
+            <Stat value={money(stats.donated)} label="donados" />
             <Stat value={String(stats.meals)} label={stats.meals === 1 ? 'porción servida' : 'porciones servidas'} />
           </dl>
         )}
@@ -114,15 +119,15 @@ export default function ShelterPage({ id }: { id: string }) {
       )}
       {hungry.length > 0 && (
         <section className="mt-8">
-          <h2 className="text-2xl font-extrabold">Pueden comer ahora</h2>
-          <p className="text-muted">Elegí a quién llenarle el plato.</p>
+          <h2 className="text-2xl font-extrabold">{feeder ? 'Pueden comer ahora' : 'Buscan familia'}</h2>
+          <p className="text-muted">{feeder ? 'Elegí a quién llenarle el plato.' : 'Entrá a su ficha para pedir la adopción.'}</p>
           {cards(hungry)}
         </section>
       )}
       {rest.length > 0 && (
         <section className="mt-8">
-          <h2 className="text-2xl font-extrabold">{next ? 'Por hoy ya están' : 'Por hoy ya están todas'}</h2>
-          <p className="text-muted">Ya comieron lo suyo o ya tienen casa.</p>
+          <h2 className="text-2xl font-extrabold">{!feeder ? 'Ya tienen casa' : next ? 'Por hoy ya están' : 'Por hoy ya están todas'}</h2>
+          <p className="text-muted">{feeder ? 'Ya comieron lo suyo o ya tienen casa.' : 'Gracias a las familias que les abrieron la puerta.'}</p>
           {cards(rest)}
         </section>
       )}

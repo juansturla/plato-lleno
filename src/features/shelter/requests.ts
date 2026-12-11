@@ -9,3 +9,8 @@ export const pendingCount = (list: Pick<AdoptionRequest, 'status'>[]) => list.fi
 
 export const fundTotal = (list: Pick<Donation, 'outcome' | 'amount'>[]) =>
   list.reduce((sum, d) => (d.outcome === 'fund' ? sum + d.amount : sum), 0)
+
+/** Archived pets are off the public site but kept, with their applications and donations. */
+export function splitArchived<T extends { archived_at: string | null }>(pets: T[]) {
+  return { listed: pets.filter((p) => !p.archived_at), archived: pets.filter((p) => p.archived_at) }
+}

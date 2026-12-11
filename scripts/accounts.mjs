@@ -1,4 +1,4 @@
-// The demo accounts, shared by seed.mjs and check-access.mjs.
+// The demo accounts used by seed.mjs.
 import { createClient } from '@supabase/supabase-js'
 
 const { VITE_SUPABASE_URL: url, VITE_SUPABASE_PUBLISHABLE_KEY: key, DEMO_PASSWORD: password } = process.env

@@ -10,8 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:db": "supabase test db",
     "seed": "node --env-file=.env.local scripts/seed.mjs",
-    "check:access": "node --env-file=.env.local scripts/check-access.mjs",
     "feeder:sim": "node --env-file=.env.local scripts/feeder-sim.mjs"
   },
   "dependencies": {

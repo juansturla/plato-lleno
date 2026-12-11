@@ -46,7 +46,7 @@ npm run seed                    # sample shelters and pets
 npm run dev
 ```
 
-Then `npm run check:access` tests the security rules, and `npm run feeder:sim` stands in for the hardware.
+Then `npm run test:db` tests the security rules against a local Supabase (`supabase start`), and `npm run feeder:sim` stands in for the hardware.
 
 For either feeder, register its token once in the SQL editor:
 

@@ -2,15 +2,17 @@ import { useEffect } from 'react'
 import { supabase } from '../../lib/supabase'
 import type { Feeding } from '../../lib/types'
 import { useLive } from '../../lib/useLive'
+import { DONATIONS_OPEN } from '../../lib/flags'
 import AdoptBox from '../adopter/AdoptBox'
 import DonateBox, { type PetToFeed } from './DonateBox'
+import DonationsSoon from './DonationsSoon'
 import { petFacts, portionsToday } from './logic'
 import { FeedingText, LoadError, PetPhoto, StatusBadge } from './parts'
 import { useNow } from './useNow'
 
 async function loadPet(id: string) {
   const [pet, feedings] = await Promise.all([
-    supabase.from('pets').select('*, shelters(id, name, barrio, phone, description)').eq('id', id).maybeSingle(),
+    supabase.from('pets').select('*, shelters(id, name, barrio, phone, description, has_feeder)').eq('id', id).maybeSingle(),
     supabase.from('feedings').select('*').eq('pet_id', id).order('created_at', { ascending: false }).limit(50),
   ])
   // 22P02: the id in the link is not a uuid, so there is no such pet.
@@ -65,7 +67,9 @@ export default function PetPage({ id }: { id: string }) {
         </header>
 
         <div className="grid min-w-0 gap-5 md:col-start-2 md:row-span-2 md:row-start-1">
-          <DonateBox pet={pet} feedings={feedings} used={portionsToday(feedings, pet.id, now)} reload={reload} />
+          {DONATIONS_OPEN
+            ? <DonateBox pet={pet} feedings={feedings} used={portionsToday(feedings, pet.id, now)} reload={reload} />
+            : <DonationsSoon pet={pet} />}
           <AdoptBox pet={pet} />
         </div>
 

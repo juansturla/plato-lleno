@@ -3,7 +3,7 @@ import { supabase } from '../../lib/supabase'
 import type { Feeding, PetWithShelter } from '../../lib/types'
 import { useLive } from '../../lib/useLive'
 import Bowl from './Bowl'
-import { isServing, portionsToday, visiblePets, type Filters } from './logic'
+import { anyFeeder, isServing, portionsToday, visiblePets, type Filters } from './logic'
 import { FeedingText, LoadError, PetCard, PetPhoto } from './parts'
 import { useNow } from './useNow'
 
@@ -12,7 +12,7 @@ const SPECIES = [['all', 'Todos'], ['dog', 'Perros'], ['cat', 'Gatos'], ['other'
 
 async function loadGallery() {
   const [pets, feedings] = await Promise.all([
-    supabase.from('pets').select('*, shelters(id, name, barrio, phone)'),
+    supabase.from('pets').select('*, shelters(id, name, barrio, phone, has_feeder)'),
     supabase.from('feedings').select('*').order('created_at', { ascending: false }).limit(500),
   ])
   if (pets.error) throw pets.error
@@ -31,7 +31,7 @@ export default function Gallery() {
 
   return (
     <>
-      <Hero pets={pets} feedings={feedings} loading={!data} now={now} />
+      {anyFeeder(pets) ? <Hero pets={pets} feedings={feedings} loading={!data} now={now} /> : <Welcome />}
 
       {data && pets.length > 0 && <FilterBar filters={filters} onChange={setFilters} />}
 
@@ -65,6 +65,19 @@ export default function Gallery() {
         ))}
       </ul>
     </>
+  )
+}
+
+function Welcome() {
+  return (
+    <section className="rounded-3xl bg-feed p-6 sm:p-10">
+      <h1 className="max-w-[16ch] text-[2.6rem] leading-[0.95] font-extrabold tracking-tight text-balance sm:text-6xl lg:text-7xl">
+        Tu próximo compañero te espera en Rosario.
+      </h1>
+      <p className="mt-4 max-w-[46ch] text-lg leading-snug">
+        Conocé a los animales de los refugios de la ciudad y pedí la adopción desde acá. El refugio te llama para conocerse.
+      </p>
+    </section>
   )
 }
 

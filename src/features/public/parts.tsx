@@ -68,7 +68,8 @@ export function LoadError({ what, onRetry }: { what: string; onRetry: () => void
 }
 
 /** The whole card is a link: don't put links inside. */
-export function PetCard({ pet, used, serving }: { pet: PetWithShelter; used: number; serving: boolean }) {
+export function PetCard({ pet, used, serving: feeding }: { pet: PetWithShelter; used: number; serving: boolean }) {
+  const serving = feeding && pet.shelters.has_feeder
   return (
     <a href={`#/pet/${pet.id}`}
       className={`group card flex h-full flex-col overflow-hidden transition-shadow duration-300 hover:shadow-lg ${serving ? 'ring-4 ring-feed' : ''}`}>
@@ -88,7 +89,9 @@ export function PetCard({ pet, used, serving }: { pet: PetWithShelter; used: num
           <p className="text-sm text-muted">{[pet.shelters.barrio, pet.shelters.name].filter(Boolean).join(' · ')}</p>
         </div>
         <div className="mt-auto">
-          {pet.status === 'adopted' ? <p className="text-sm text-muted">Ya tiene casa</p> : <Portions used={used} total={pet.daily_portions} />}
+          {pet.status === 'adopted'
+            ? <p className="text-sm text-muted">Ya tiene casa</p>
+            : pet.shelters.has_feeder && <Portions used={used} total={pet.daily_portions} />}
         </div>
       </div>
     </a>

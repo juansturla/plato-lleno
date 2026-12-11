@@ -21,12 +21,14 @@ npm run dev      # Vite dev server
 npm test         # vitest run
 npm run lint     # oxlint
 npm run build    # tsc -b && vite build
+npm run test:db        # database rules (pgTAP), against the local Supabase: needs `supabase start`
 npm run seed           # sample data
-npm run check:access   # database rules, against the real project
-npm run feeder:sim     # simulated feeder
+npm run feeder:sim     # simulated feeder (the feeder is switched off for now)
 ```
 
-Before calling work done: `npm test && npm run lint && npm run build` must all pass.
+Before calling work done: `npm test && npm run test:db && npm run lint && npm run build` must all pass.
+
+To try the app locally without touching the real project, give Vite and the scripts the local URL and key from `supabase status` (`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`): values in the environment win over `.env.local`.
 
 ## Architecture
 
@@ -39,7 +41,7 @@ src/features/shelter/  shelter dashboard: profile, pets, adoption inbox, activit
 src/features/impact/   public totals page for the projector
 firmware/feeder/       ESP32 sketch (servo + LCD); secrets.h is git-ignored
 scripts/               sample data, simulated feeder
-supabase/tests/        SQL test of the automatic restocking job (rolls itself back)
+supabase/tests/database/  pgTAP tests of the database rules; _helpers.psql acts as users
 ```
 
 ## Conventions

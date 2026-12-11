@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fundTotal, pendingCount, sortRequests } from './requests'
+import { fundTotal, pendingCount, sortRequests, splitArchived } from './requests'
 
 const r = (id: string, status: 'pending' | 'accepted' | 'rejected', created_at: string) => ({ id, status, created_at })
 const list = [
@@ -19,4 +19,11 @@ describe('fundTotal', () => {
     { outcome: 'fund', amount: 500 }, { outcome: 'feeding', amount: 900 }, { outcome: 'fund', amount: 100 },
   ])).toBe(600))
   it('is zero without donations', () => expect(fundTotal([])).toBe(0))
+})
+
+describe('splitArchived', () => {
+  const pets = [{ id: 'a', archived_at: null }, { id: 'b', archived_at: '2026-12-11T10:00:00Z' }, { id: 'c', archived_at: null }]
+  it('separates listed and archived pets, keeping their order', () => expect(splitArchived(pets)).toEqual({
+    listed: [pets[0], pets[2]], archived: [pets[1]],
+  }))
 })

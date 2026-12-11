@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { Feeding, PetWithShelter } from '../../lib/types'
-import { byMeal, canEat, feedingSentence, feedingStep, isServing, money, petFacts, portionsToday, sheltersByMeal, statusLabel, timeAgo, visiblePets } from './logic'
+import { anyFeeder, byMeal, canEat, feedingSentence, feedingStep, isServing, money, petFacts, portionsToday, sheltersByMeal, statusLabel, timeAgo, visiblePets } from './logic'
 
 const pet = (p: Partial<PetWithShelter>): PetWithShelter => ({
   id: 'p', shelter_id: 's', name: 'Luna', species: 'dog', sex: 'female', age: '2 años', size: 'medium', status: 'available',
-  story: '', photo_url: null, daily_portions: 5, created_at: '2026-12-01T12:00:00Z',
-  shelters: { id: 's', name: 'Patitas', barrio: 'Pichincha', phone: '' }, ...p,
+  story: '', photo_url: null, daily_portions: 5, created_at: '2026-12-01T12:00:00Z', archived_at: null,
+  shelters: { id: 's', name: 'Patitas', barrio: 'Pichincha', phone: '', has_feeder: false }, ...p,
 })
 const feeding = (f: Partial<Feeding>): Feeding => ({
   id: 'f', pet_id: 'p', donor_name: 'Juan', source: 'donation', status: 'done', created_at: '2026-12-10T15:00:00Z', done_at: null, ...f,
@@ -114,4 +114,13 @@ describe('who can eat now', () => {
     const pets = [pet({ id: '1' }), pet({ id: '2' }), pet({ id: '3', daily_portions: 1 }), pet({ id: '4', shelter_id: 'z', status: 'adopted' })]
     expect(sheltersByMeal(shelters, pets, eaten('3', 1), now).map((s) => [s.id, s.hungry])).toEqual([['s', 2], ['a', 0], ['z', 0]])
   })
+})
+
+describe('anyFeeder', () => {
+  const withFeeder = pet({ shelters: { id: 's2', name: 'Comedero', barrio: '', phone: '', has_feeder: true } })
+  it('is false when no shelter has a feeder', () => expect(anyFeeder([pet({}), pet({ id: 'q' })])).toBe(false))
+  it('is true when one pet lives in a shelter with a feeder', () => expect(anyFeeder([pet({}), withFeeder])).toBe(true))
+  it('ignores adopted pets, which no longer eat there', () =>
+    expect(anyFeeder([{ ...withFeeder, status: 'adopted' }])).toBe(false))
+  it('is false with no pets', () => expect(anyFeeder([])).toBe(false))
 })

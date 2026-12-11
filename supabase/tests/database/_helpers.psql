@@ -1,0 +1,45 @@
+-- Shared by the database tests. Included with \ir, inside each test's transaction, which rolls back.
+create schema tests;
+
+-- Act as someone with tests.act_as(...) and go back to the test runner with `reset role`.
+
+-- A user, as Supabase Auth would create it. The sign-up trigger adds the profile when p_role is given.
+create or replace function tests.new_user(p_email text, p_role text default null, p_name text default 'Prueba')
+returns uuid language sql as $$
+  insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
+  values (gen_random_uuid(), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', p_email,
+    case when p_role is null then jsonb_build_object('name', p_name)
+         else jsonb_build_object('role', p_role, 'name', p_name) end, now(), now())
+  returning id
+$$;
+
+-- A shelter user with a shelter. Returns the shelter id.
+create or replace function tests.new_shelter(p_email text, p_name text default 'Refugio de prueba')
+returns uuid language sql as $$
+  insert into public.shelters (owner_id, name) values (tests.new_user(p_email, 'shelter'), p_name) returning id
+$$;
+
+create or replace function tests.owner_of(p_shelter uuid) returns uuid language sql as $$
+  select owner_id from public.shelters where id = p_shelter
+$$;
+
+create or replace function tests.new_pet(p_shelter uuid, p_name text default 'Firulais', p_status text default 'available')
+returns uuid language sql as $$
+  insert into public.pets (shelter_id, name, species, status) values (p_shelter, p_name, 'dog', p_status) returning id
+$$;
+
+-- Become a signed-in user (or anonymous visitor, with null) for the rest of the transaction.
+create or replace function tests.act_as(p_user uuid, p_claims jsonb default '{}') returns void language plpgsql as $$
+begin
+  if p_user is null then
+    perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+    perform set_config('role', 'anon', true);
+  else
+    perform set_config('request.jwt.claims', (jsonb_build_object(
+      'sub', p_user, 'role', 'authenticated', 'aal', 'aal1', 'is_anonymous', false) || p_claims)::text, true);
+    perform set_config('role', 'authenticated', true);
+  end if;
+end $$;
+
+grant usage on schema tests to anon, authenticated;
+grant execute on all functions in schema tests to anon, authenticated;

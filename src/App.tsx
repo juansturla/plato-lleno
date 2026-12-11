@@ -44,7 +44,6 @@ export default function App() {
         <a className="underline" href="https://github.com/juansturla/plato-lleno">Código en GitHub</a>
         {' · '}
         <a className="underline" href="/pets/CREDITS.md">Créditos de las fotos</a>
-        {' · '}Los refugios y los pagos son de demostración.
       </footer>
     </SessionContext>
   )

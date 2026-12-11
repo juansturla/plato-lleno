@@ -88,3 +88,6 @@ export function petFacts(pet: Pet): string[] {
 }
 
 export const money = (pesos: number) => `$${pesos.toLocaleString('es-AR')}`
+
+/** The bowl and the live meal feed only make sense where a feeder is serving someone. */
+export const anyFeeder = (pets: PetWithShelter[]) => pets.some((p) => p.status !== 'adopted' && p.shelters.has_feeder)
