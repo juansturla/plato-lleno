@@ -95,7 +95,7 @@ select tests.act_as(null);
 select is((select count(*)::int from public.pets where shelter_id = tests.id('ok')), 0, 'a suspended shelter''s pets leave the site');
 reset role;
 select tests.act_as(tests.id('adopter'));
-select throws_ok($$ insert into public.adoption_requests (pet_id, applicant_name, phone) values (tests.id('pet'), 'Sofi', '341 555 1234') $$,
+select throws_ok($$ select public.apply_for_pet(tests.id('pet'), 'Sofi', '341 555 1234', 'Casa', '') $$,
   '42501', null, 'nobody can apply to a suspended shelter''s pet');
 reset role;
 select tests.as_admin();
@@ -116,7 +116,7 @@ select lives_ok(format($$ select public.set_user_suspended('%s', true, 'Spam') $
 reset role;
 select isnt((select banned_until from auth.users where id = tests.id('adopter')), null, 'a suspended user cannot sign in again');
 select tests.act_as(tests.id('adopter'));
-select throws_ok($$ insert into public.adoption_requests (pet_id, applicant_name, phone) values (tests.id('pet'), 'Sofi', '341 555 1234') $$,
+select throws_ok($$ select public.apply_for_pet(tests.id('pet'), 'Sofi', '341 555 1234', 'Casa', '') $$,
   '42501', null, 'a suspended user cannot apply, even with a session still open');
 reset role;
 
@@ -137,7 +137,7 @@ reset role;
 -- ---------- Spam ----------
 
 select tests.act_as(tests.new_user('spam@test.local', 'adopter'));
-insert into public.adoption_requests (pet_id, applicant_name, phone) values (tests.id('pet'), 'Spam', '000');
+select public.apply_for_pet(tests.id('pet'), 'Spam', '000', 'Casa', '');
 reset role;
 insert into t select 'spam', id from public.adoption_requests where applicant_name = 'Spam';
 select tests.act_as(tests.owner_of(tests.id('new')));

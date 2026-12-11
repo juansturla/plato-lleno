@@ -1,23 +1,23 @@
 import { useState } from 'react'
-import { useSession } from '../../lib/session'
+import { signInAnonymously, useSession } from '../../lib/session'
 import { supabase } from '../../lib/supabase'
 import type { AdoptionRequest, PetWithShelter, Profile } from '../../lib/types'
 import { useLive } from '../../lib/useLive'
-import { go } from '../../lib/useRoute'
 import { HOUSING, applyError, statusInfo, unavailableText, validateApplication, type ApplicationErrors } from './adoption'
-import { saveAfterLogin } from './afterLogin'
 import Field from './Field'
 import { focusFirstError } from './focusFirstError'
 import ShelterContact from './ShelterContact'
 
 export default function AdoptBox({ pet }: { pet: PetWithShelter }) {
-  const { loading, profiles } = useSession()
+  const { loading, profiles, reload } = useSession()
   const profile = profiles.adopter
+  // A visitor's first send opens a session, which reloads it: keep the form on screen meanwhile.
+  const [sending, setSending] = useState(false)
   return (
     <section className="card p-5" aria-label={`Adoptar a ${pet.name}`}>
-      {loading ? <Waiting /> : profile
+      {loading && !sending ? <Waiting /> : profile
         ? <AdopterBox key={`${pet.id}:${profile.id}`} pet={pet} profile={profile} />
-        : <VisitorBox pet={pet} />}
+        : <VisitorBox pet={pet} onSent={reload} onBusy={setSending} />}
     </section>
   )
 }
@@ -31,19 +31,11 @@ function InProcessNote({ pet }: { pet: PetWithShelter }) {
   return <p className="mt-3 rounded-xl bg-feed/20 px-3 py-2 text-sm">El refugio ya está hablando con alguien por {pet.name}, pero podés mandar tu solicitud igual.</p>
 }
 
-function VisitorBox({ pet }: { pet: PetWithShelter }) {
+/** No account needed: the first application quietly opens an anonymous session, and then the box shows its status. */
+function VisitorBox({ pet, onSent, onBusy }: { pet: PetWithShelter; onSent: () => Promise<void>; onBusy: (busy: boolean) => void }) {
   const unavailable = unavailableText(pet.status, pet.name)
   if (unavailable) return <p className="font-semibold">{unavailable}</p>
-  return (
-    <>
-      <h2 className="text-xl font-extrabold">¿Le das un hogar a {pet.name}?</h2>
-      <p className="mt-1 text-muted">Completás un formulario corto y {pet.shelters.name} te llama para conocerse.</p>
-      <InProcessNote pet={pet} />
-      <button className="btn mt-4 w-full" onClick={() => { saveAfterLogin(window.location.hash); go('#/login/adopter') }}>
-        Quiero adoptar
-      </button>
-    </>
-  )
+  return <ApplyForm pet={pet} onSent={onSent} onBusy={onBusy} />
 }
 
 function AdopterBox({ pet, profile }: { pet: PetWithShelter; profile: Profile }) {
@@ -86,8 +78,12 @@ function AdopterBox({ pet, profile }: { pet: PetWithShelter; profile: Profile })
   return <ApplyForm pet={pet} profile={profile} onSent={reload} />
 }
 
-function ApplyForm({ pet, profile, onSent }: { pet: PetWithShelter; profile: Profile; onSent: () => Promise<void> }) {
-  const [busy, setBusy] = useState(false)
+function ApplyForm({ pet, profile, onSent, onBusy }: {
+  pet: PetWithShelter; profile?: Profile; onSent: () => Promise<void>; onBusy?: (busy: boolean) => void
+}) {
+  const { signedIn } = useSession()
+  const [busy, setLocalBusy] = useState(false)
+  const setBusy = (value: boolean) => { setLocalBusy(value); onBusy?.(value) }
   const [errors, setErrors] = useState<ApplicationErrors>({})
   const [error, setError] = useState('')
 
@@ -101,7 +97,13 @@ function ApplyForm({ pet, profile, onSent }: { pet: PetWithShelter; profile: Pro
     setError('')
     if (Object.keys(found).length) { focusFirstError(form, found); return }
     setBusy(true)
-    const { error: failed } = await supabase.from('adoption_requests').insert({ pet_id: pet.id, ...values })
+    if (!signedIn) {
+      const { error } = await signInAnonymously()
+      if (error) { setError('No pudimos enviar tu solicitud. Probá de nuevo.'); setBusy(false); return }
+    }
+    const { error: failed } = await supabase.rpc('apply_for_pet', {
+      p_pet_id: pet.id, p_applicant_name: values.applicant_name, p_phone: values.phone, p_housing: values.housing, p_message: values.message,
+    })
     const problem = failed && applyError(failed)
     if (problem && !problem.alreadyApplied) setError(problem.message)
     else await onSent() // shows the status in place of this form
@@ -115,7 +117,7 @@ function ApplyForm({ pet, profile, onSent }: { pet: PetWithShelter; profile: Pro
       <InProcessNote pet={pet} />
       <form noValidate className="mt-4 grid gap-4" onSubmit={(e) => { e.preventDefault(); void submit(e.currentTarget) }}>
         <Field label="Tu nombre" name="applicant_name" error={errors.applicant_name}>
-          <input defaultValue={profile.name} autoComplete="name" maxLength={80} required />
+          <input defaultValue={profile?.name} autoComplete="name" maxLength={80} required />
         </Field>
         <Field label="Teléfono" name="phone" error={errors.phone} hint="Solo lo ve el refugio.">
           <input type="tel" autoComplete="tel" inputMode="tel" maxLength={40} placeholder="341 555 1234" required />
@@ -131,6 +133,7 @@ function ApplyForm({ pet, profile, onSent }: { pet: PetWithShelter; profile: Pro
         </Field>
         {error && <p role="alert" className="rounded-xl bg-alert/10 px-3 py-2 font-semibold text-alert">{error}</p>}
         <button className="btn w-full" disabled={busy}>{busy ? 'Enviando…' : 'Enviar solicitud'}</button>
+        {!profile && <p className="text-center text-sm text-muted">No hace falta crear una cuenta.</p>}
       </form>
     </>
   )

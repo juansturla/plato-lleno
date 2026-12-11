@@ -51,9 +51,8 @@ select is((select count(*)::int from public.pets where id = tests.id('pet')), 0,
 reset role;
 
 select tests.act_as(tests.id('adopter'));
-select throws_ok($$ insert into public.adoption_requests (pet_id, applicant_name, phone)
-  values (tests.id('pet'), 'Sofi', '341 555 1234') $$, '42501', null, 'nobody can apply for an archived pet');
-insert into public.adoption_requests (pet_id, applicant_name, phone) values (tests.id('pet2'), 'Sofi', '341 555 1234');
+select throws_ok($$ select public.apply_for_pet(tests.id('pet'), 'Sofi', '341 555 1234', 'Casa', '') $$, '42501', null, 'nobody can apply for an archived pet');
+select public.apply_for_pet(tests.id('pet2'), 'Sofi', '341 555 1234', 'Casa', '');
 reset role;
 
 -- ---------- Records survive deletes ----------

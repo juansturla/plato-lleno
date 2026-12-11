@@ -19,11 +19,11 @@ grant execute on function tests.request(text, text) to anon, authenticated;
 -- ---------- Applying ----------
 
 select tests.act_as(tests.id('ana'));
-insert into public.adoption_requests (pet_id, applicant_name, phone) values (tests.id('pet'), 'Ana', '341 555 0001');
+select public.apply_for_pet(tests.id('pet'), 'Ana', '341 555 0001', 'Casa', '');
 reset role;
 select tests.act_as(tests.id('beto'));
-insert into public.adoption_requests (pet_id, applicant_name, phone) values (tests.id('pet'), 'Beto', '341 555 0002');
-select lives_ok($$ insert into public.adoption_requests (pet_id, applicant_name, phone) values (tests.id('busy'), 'Beto', '341 555 0002') $$,
+select public.apply_for_pet(tests.id('pet'), 'Beto', '341 555 0002', 'Casa', '');
+select lives_ok($$ select public.apply_for_pet(tests.id('busy'), 'Beto', '341 555 0002', 'Casa', '') $$,
   'people can still apply while a shelter is talking to someone');
 reset role;
 
@@ -72,7 +72,7 @@ select throws_ok(format($$ select public.withdraw_application('%s') $$, tests.re
   'P0001', 'not_allowed', 'a decided application cannot be withdrawn');
 reset role;
 select tests.act_as(tests.id('beto'));
-select throws_ok($$ insert into public.adoption_requests (pet_id, applicant_name, phone) values (tests.id('busy'), 'Beto', '341 555 0002') $$,
+select throws_ok($$ select public.apply_for_pet(tests.id('busy'), 'Beto', '341 555 0002', 'Casa', '') $$,
   '23505', null, 'applying twice for the same pet is refused');
 reset role;
 

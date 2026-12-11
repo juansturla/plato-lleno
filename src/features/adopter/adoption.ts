@@ -20,8 +20,9 @@ export function validateApplication(input: Application) {
   return { values, errors }
 }
 
-export function applyError(error: { code?: string }): { alreadyApplied: true } | { alreadyApplied?: false; message: string } {
+export function applyError(error: { code?: string; message?: string }): { alreadyApplied: true } | { alreadyApplied?: false; message: string } {
   if (error.code === '23505') return { alreadyApplied: true }
+  if (error.message === 'too_many') return { message: 'Por hoy ya mandaste muchas solicitudes. Probá de nuevo mañana.' }
   // The database refuses requests for a pet that is no longer available.
   if (error.code === '42501') return { message: 'Alguien llegó antes o ya no está disponible. Actualizá la página y fijate.' }
   return { message: 'No pudimos completar la adopción. Probá de nuevo.' }

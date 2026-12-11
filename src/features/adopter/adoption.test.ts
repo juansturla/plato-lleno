@@ -23,6 +23,8 @@ describe('applyError', () => {
   it('treats a duplicate as already applied', () => expect(applyError({ code: '23505' })).toEqual({ alreadyApplied: true }))
   it('explains a pet that stopped being available', () =>
     expect(applyError({ code: '42501' })).toMatchObject({ message: expect.stringMatching(/disponible/) }))
+  it('explains the daily limit', () =>
+    expect(applyError({ code: 'P0001', message: 'too_many' })).toMatchObject({ message: expect.stringMatching(/mañana/) }))
   it('has a fallback', () => expect(applyError({ code: 'x' })).toMatchObject({ message: expect.stringMatching(/de nuevo/) }))
 })
 

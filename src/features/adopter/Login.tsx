@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
-import { createProfile, signIn, signUp, useSession } from '../../lib/session'
+import { createProfile, sendSignInLink, signIn, signUp, useSession } from '../../lib/session'
+import { supabase } from '../../lib/supabase'
 import type { Role } from '../../lib/types'
 import { homeFor } from './afterLogin'
 import { authErrorMessage, validateAuth, type AuthErrors } from './auth'
 import Field from './Field'
 import { focusFirstError } from './focusFirstError'
+import { saveMergeToken } from './merge'
 import { OneClickButtons } from './OneClick'
 
 const COPY = {
@@ -24,7 +26,10 @@ const COPY = {
 const leaveTo = (hash: string) => window.location.replace(hash)
 
 export default function Login({ role }: { role: Role }) {
-  const { loading, signedIn, profiles } = useSession()
+  const session = useSession()
+  const { loading, profiles } = session
+  // An anonymous visitor (applied without an account) signs in like anyone else: it can't hold a shelter.
+  const signedIn = session.signedIn && !session.anonymous
   const [isSignUp, setIsSignUp] = useState(false)
   const [busy, setBusy] = useState(false)
   const [entered, setEntered] = useState(false) // signed in, waiting for the session
@@ -33,7 +38,7 @@ export default function Login({ role }: { role: Role }) {
   const [error, setError] = useState('')
   const copy = COPY[role]
   const other: Role = role === 'shelter' ? 'adopter' : 'shelter'
-  const ready = !loading && !!profiles[role]
+  const ready = !loading && signedIn && !!profiles[role]
   const otherProfile = profiles[other]
 
   useEffect(() => {
@@ -73,6 +78,7 @@ export default function Login({ role }: { role: Role }) {
 
   if (ready || (signedIn && loading)) return <p className="py-16 text-center text-muted" role="status">Entrando…</p>
   if (signedIn) return <AddProfile role={role} knownName={otherProfile?.name} />
+  if (role === 'adopter') return <AdopterSignIn />
 
   if (confirmEmail) {
     return (
@@ -169,6 +175,61 @@ function AddProfile({ role, knownName }: { role: Role; knownName?: string }) {
         <button className="btn w-full" disabled={busy}>
           {busy ? 'Un segundo…' : role === 'shelter' ? 'Crear perfil de refugio' : 'Crear perfil de adoptante'}
         </button>
+      </form>
+    </section>
+  )
+}
+
+/**
+ * Adopters don't need an account to apply. This only brings back applications saved with an email, with a
+ * one-time link. If this phone has applications of its own, they move to that account too.
+ */
+function AdopterSignIn() {
+  const { anonymous, profiles } = useSession()
+  const [sentTo, setSentTo] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  async function send(form: HTMLFormElement) {
+    const email = String(new FormData(form).get('email') ?? '').trim()
+    if (!/^\S+@\S+\.\S+$/.test(email)) { setError('Escribí un correo válido.'); return }
+    setBusy(true)
+    setError('')
+    if (anonymous && profiles.adopter) {
+      const token = await supabase.rpc('start_merge')
+      if (!token.error) saveMergeToken(token.data as string)
+    }
+    const { error } = await sendSignInLink(email, false)
+    setBusy(false)
+    if (!error) setSentTo(email)
+    else if (error.code === 'otp_disabled' || error.code === 'signup_disabled') setError('No encontramos solicitudes guardadas con ese correo.')
+    else setError(authErrorMessage(error))
+  }
+
+  if (sentTo) return (
+    <section className="card mx-auto mt-4 max-w-md p-6 text-center" role="status">
+      <p className="text-5xl" aria-hidden="true">💌</p>
+      <h1 className="mt-3 text-2xl font-extrabold">Revisá tu correo</h1>
+      <p className="mt-2 text-muted">Te mandamos un enlace a <strong className="break-all text-ink">{sentTo}</strong>. Abrilo en este teléfono para ver tus solicitudes.</p>
+    </section>
+  )
+
+  return (
+    <section className="card mx-auto mt-4 max-w-md overflow-hidden">
+      <div className={`p-6 ${COPY.adopter.look}`}>
+        <p className="text-4xl" aria-hidden="true">{COPY.adopter.emoji}</p>
+        <h1 className="mt-2 text-2xl leading-tight font-extrabold text-balance">Tus solicitudes, desde cualquier lado</h1>
+        <p className="mt-2">Para adoptar no hace falta cuenta. Si guardaste tus solicitudes con tu correo, te mandamos un enlace para verlas.</p>
+      </div>
+      <form noValidate className="grid gap-4 p-6" onSubmit={(e) => { e.preventDefault(); void send(e.currentTarget) }}>
+        <div>
+          <label className="label" htmlFor="adopter-email">Correo</label>
+          <input id="adopter-email" name="email" className="field" type="email" inputMode="email" autoComplete="email" autoCapitalize="none"
+            aria-invalid={error ? true : undefined} aria-describedby={error ? 'adopter-email-error' : undefined} />
+        </div>
+        {error && <p id="adopter-email-error" role="alert" className="rounded-xl bg-alert/10 px-3 py-2 font-semibold text-alert">{error}</p>}
+        <button className="btn w-full" disabled={busy}>{busy ? 'Enviando…' : 'Mandame el enlace'}</button>
+        <a className="text-center font-semibold text-leaf underline" href="#/">Ver animales para adoptar</a>
       </form>
     </section>
   )

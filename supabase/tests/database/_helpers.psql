@@ -17,6 +17,13 @@ returns uuid language sql as $$
   returning id
 $$;
 
+-- A visitor's anonymous session, as signInAnonymously creates it: no email, no profile.
+create or replace function tests.new_anon(p_created_at timestamptz default now()) returns uuid language sql as $$
+  insert into auth.users (id, instance_id, aud, role, is_anonymous, raw_user_meta_data, created_at, updated_at)
+  values (gen_random_uuid(), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', true, '{}', p_created_at, p_created_at)
+  returning id
+$$;
+
 -- A shelter user with a shelter, approved unless p_status says otherwise. Returns the shelter id.
 create or replace function tests.new_shelter(p_email text, p_name text default 'Refugio de prueba', p_status text default 'approved')
 returns uuid language sql as $$

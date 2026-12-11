@@ -30,6 +30,8 @@ Before calling work done: `npm test && npm run test:db && npm run lint && npm ru
 
 Admins are rows in `private.admins`, added only by SQL (`insert into private.admins (user_id) select id from auth.users where email = '…'`). They confirm each session with an authenticator app. New shelters wait for an admin's approval; the seed adds their pets on a second run.
 
+Adopters have no account screen: the first application opens an anonymous session (`apply_for_pet`), and "Mis solicitudes" lets them save it with an email, or move it into an existing account (`start_merge` / `finish_merge`). Locally email changes need no confirmation (`enable_confirmations = false`); production must keep confirmations on. The CAPTCHA for anonymous sign-ins is not wired yet.
+
 To try the app locally without touching the real project, give Vite and the scripts the local URL and key from `supabase status` (`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`): values in the environment win over `.env.local`.
 
 ## Architecture

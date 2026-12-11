@@ -5,6 +5,7 @@ import PetPage from './features/public/PetPage'
 import ShelterPage from './features/public/ShelterPage'
 import Login from './features/adopter/Login'
 import { useFinishOneClick } from './features/adopter/OneClick'
+import { useFinishMerge } from './features/adopter/useFinishMerge'
 import MyApplications from './features/adopter/MyApplications'
 import Celebration from './features/celebration/Celebration'
 import ImpactPage from './features/impact/ImpactPage'
@@ -14,22 +15,23 @@ import AdminPage from './features/admin/AdminPage'
 export default function App() {
   const session = useLoadSession()
   useFinishOneClick(session)
+  useFinishMerge(session)
   const route = useRoute()
-  const { profiles, signedIn, admin } = session
+  const { profiles, signedIn, anonymous, admin } = session
   return (
     <SessionContext value={session}>
       <header className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-3">
         <a href="#/" className="text-xl font-extrabold">🐾 Plato Lleno</a>
         <nav className="flex flex-wrap items-center gap-2 text-sm">
           <a className="chip" href="#/impacto">Impacto</a>
-          <a className="chip" href={profiles.adopter ? '#/me' : '#/login/adopter'}>
+          <a className="chip" href={profiles.adopter ? '#/me' : '#/'}>
             {profiles.adopter ? 'Mis solicitudes' : 'Quiero adoptar'}
           </a>
           <a className="chip" href={profiles.shelter ? '#/shelter' : '#/login/shelter'}>
             {profiles.shelter ? 'Mi refugio' : 'Soy refugio'}
           </a>
           {admin !== 'none' && <a className="chip" href="#/admin">Admin</a>}
-          {signedIn && <button className="chip cursor-pointer" onClick={() => void signOut()}>Salir</button>}
+          {signedIn && !anonymous && <button className="chip cursor-pointer" onClick={() => void signOut()}>Salir</button>}
         </nav>
       </header>
       <main className="mx-auto max-w-5xl px-4 pb-16">

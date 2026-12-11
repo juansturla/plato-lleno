@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useSession } from '../../lib/session'
 import { supabase } from '../../lib/supabase'
 import type { AdoptionRequest, Pet, Profile, Shelter } from '../../lib/types'
 import { useLive } from '../../lib/useLive'
 import { sortApplications, statusInfo } from './adoption'
-import { saveAfterLogin } from './afterLogin'
+import SaveApplications from './SaveApplications'
 import ShelterContact from './ShelterContact'
 
 type Row = AdoptionRequest & {
@@ -14,21 +14,34 @@ type Row = AdoptionRequest & {
 export default function MyApplications() {
   const { loading, profiles } = useSession()
   const profile = profiles.adopter
-  const signedOut = !loading && !profile
-
-  useEffect(() => {
-    if (!signedOut) return
-    saveAfterLogin('#/me')
-    window.location.replace('#/login/adopter')
-  }, [signedOut])
-
-  if (!profile) return <Waiting />
+  if (loading) return <Waiting />
+  if (!profile) return (
+    <div className="mx-auto max-w-2xl">
+      <h1 className="mt-4 text-3xl font-extrabold">Mis solicitudes</h1>
+      <Empty />
+      <p className="mt-4 text-center text-muted">
+        ¿Guardaste tus solicitudes con tu correo? <a className="font-semibold text-leaf underline" href="#/login/adopter">Entrá para verlas</a>
+      </p>
+    </div>
+  )
   return <List key={profile.id} profile={profile} />
+}
+
+function Empty() {
+  return (
+    <div className="card mt-4 p-8 text-center">
+      <p className="text-5xl" aria-hidden="true">🐾</p>
+      <p className="mt-3 text-xl font-extrabold">Todavía no pediste ninguna adopción</p>
+      <p className="mt-1 text-muted">Hay animales de Rosario esperando conocerte.</p>
+      <a className="btn mt-5" href="#/">Conocer animales</a>
+    </div>
+  )
 }
 
 const Waiting = () => <p className="animate-pulse py-16 text-center text-muted" role="status">Cargando…</p>
 
 function List({ profile }: { profile: Profile }) {
+  const { anonymous, email } = useSession()
   const { data, error, reload } = useLive(`applications:${profile.id}`, ['adoption_requests', 'pets'], async () => {
     const { data, error } = await supabase.from('adoption_requests')
       .select('*, pets(id, name, photo_url, status, shelters(name, phone))').eq('applicant_id', profile.id)
@@ -46,14 +59,9 @@ function List({ profile }: { profile: Profile }) {
           <button className="btn btn-ghost mt-4" onClick={() => void reload()}>Probar de nuevo</button>
         </div>
       )}
-      {data?.length === 0 && (
-        <div className="card mt-4 p-8 text-center">
-          <p className="text-5xl" aria-hidden="true">🐾</p>
-          <p className="mt-3 text-xl font-extrabold">Todavía no pediste ninguna adopción</p>
-          <p className="mt-1 text-muted">Hay animales de Rosario esperando conocerte.</p>
-          <a className="btn mt-5" href="#/">Conocer animales</a>
-        </div>
-      )}
+      {data?.length === 0 && <Empty />}
+      {!!data?.length && anonymous && <SaveApplications />}
+      {!anonymous && email && <p className="mt-1 text-sm text-muted">Guardadas con {email}.</p>}
       {!!data?.length && (
         <ul className="mt-4 grid gap-4" aria-live="polite">
           {data.map((row) => <li key={row.id}><Item row={row} reload={reload} /></li>)}

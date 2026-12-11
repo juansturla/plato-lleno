@@ -66,10 +66,9 @@ reset role;
 
 select tests.act_as(tests.id('adopter'));
 select throws_ok($$ insert into public.adoption_requests (pet_id, applicant_name, phone, status)
-  values (tests.id('pet'), 'Sofi', '341 555 1234', 'accepted') $$, '42501', null, 'nobody can insert an already accepted request');
-select throws_ok($$ insert into public.adoption_requests (pet_id, applicant_name, phone)
-  values (tests.id('adopted'), 'Sofi', '341 555 1234') $$, '42501', null, 'an adopted pet cannot be applied for');
-insert into public.adoption_requests (pet_id, applicant_name, phone) values (tests.id('pet'), 'Sofi', '341 555 1234');
+  values (tests.id('pet'), 'Sofi', '341 555 1234', 'accepted') $$, '42501', null, 'applications go only through apply_for_pet');
+select throws_ok($$ select public.apply_for_pet(tests.id('adopted'), 'Sofi', '341 555 1234', 'Casa', '') $$, '42501', null, 'an adopted pet cannot be applied for');
+select public.apply_for_pet(tests.id('pet'), 'Sofi', '341 555 1234', 'Casa', '');
 select throws_ok($$ update public.adoption_requests set status = 'accepted' $$, '42501', null, 'adopter cannot edit the status of their request');
 reset role;
 
@@ -86,8 +85,7 @@ reset role;
 
 select tests.act_as(tests.owner_of(tests.id('s1')));
 insert into public.profiles (role, name) values ('adopter', 'Uno adopta');
-select throws_ok($$ insert into public.adoption_requests (pet_id, applicant_name, phone)
-  values (tests.id('own'), 'Yo', '341 555 0000') $$, '42501', null, 'a shelter cannot apply for its own pet');
+select throws_ok($$ select public.apply_for_pet(tests.id('own'), 'Yo', '341 555 0000', 'Casa', '') $$, '42501', null, 'a shelter cannot apply for its own pet');
 reset role;
 
 -- ---------- Private tables ----------
