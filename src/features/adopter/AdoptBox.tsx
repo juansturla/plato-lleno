@@ -6,6 +6,8 @@ import { useLive } from '../../lib/useLive'
 import { HOUSING, applyError, statusInfo, unavailableText, validateApplication, type ApplicationErrors } from './adoption'
 import Field from './Field'
 import { focusFirstError } from './focusFirstError'
+import Consent from '../legal/Consent'
+import { consentError } from '../legal/legal'
 import ShelterContact from './ShelterContact'
 
 export default function AdoptBox({ pet }: { pet: PetWithShelter }) {
@@ -86,6 +88,8 @@ function ApplyForm({ pet, profile, onSent, onBusy }: {
   const setBusy = (value: boolean) => { setLocalBusy(value); onBusy?.(value) }
   const [errors, setErrors] = useState<ApplicationErrors>({})
   const [error, setError] = useState('')
+  const [consent, setConsent] = useState(false)
+  const [consentProblem, setConsentProblem] = useState('')
 
   async function submit(form: HTMLFormElement) {
     const data = new FormData(form)
@@ -95,7 +99,9 @@ function ApplyForm({ pet, profile, onSent, onBusy }: {
     })
     setErrors(found)
     setError('')
+    setConsentProblem(consentError(consent, 'application'))
     if (Object.keys(found).length) { focusFirstError(form, found); return }
+    if (!consent) { form.querySelector<HTMLInputElement>('input[type=checkbox]')?.focus(); return }
     setBusy(true)
     if (!signedIn) {
       const { error } = await signInAnonymously()
@@ -131,6 +137,8 @@ function ApplyForm({ pet, profile, onSent, onBusy }: {
         <Field label="Contale algo al refugio (opcional)" name="message" error={errors.message}>
           <textarea rows={3} maxLength={1000} placeholder="Quiénes son en casa, si hay otros animales…" />
         </Field>
+        <Consent what="application" checked={consent} error={consentProblem}
+          onChange={(checked) => { setConsent(checked); if (checked) setConsentProblem('') }} />
         {error && <p role="alert" className="rounded-xl bg-alert/10 px-3 py-2 font-semibold text-alert">{error}</p>}
         <button className="btn w-full" disabled={busy}>{busy ? 'Enviando…' : 'Enviar solicitud'}</button>
         {!profile && <p className="text-center text-sm text-muted">No hace falta crear una cuenta.</p>}

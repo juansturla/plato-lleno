@@ -5,6 +5,7 @@ import PetPage from './features/public/PetPage'
 import ShelterPage from './features/public/ShelterPage'
 import Login from './features/adopter/Login'
 import NewPassword from './features/adopter/NewPassword'
+import { Privacy, Terms } from './features/legal/LegalPages'
 import { useFinishOneClick } from './features/adopter/OneClick'
 import { useFinishMerge } from './features/adopter/useFinishMerge'
 import MyApplications from './features/adopter/MyApplications'
@@ -45,12 +46,18 @@ export default function App() {
         {route.page === 'shelter' && <ShelterDashboard />}
         {route.page === 'admin' && <AdminPage />}
         {route.page === 'password' && <NewPassword />}
+        {route.page === 'privacidad' && <Privacy />}
+        {route.page === 'terminos' && <Terms />}
       </main>
       <Celebration route={route} />
       <footer className="mx-auto max-w-5xl px-4 pb-8 text-sm text-muted">
         <a className="underline" href="https://github.com/juansturla/plato-lleno">Código en GitHub</a>
         {' · '}
         <a className="underline" href="/pets/CREDITS.md">Créditos de las fotos</a>
+        {' · '}
+        <a className="underline" href="#/privacidad">Privacidad</a>
+        {' · '}
+        <a className="underline" href="#/terminos">Términos</a>
       </footer>
     </SessionContext>
   )

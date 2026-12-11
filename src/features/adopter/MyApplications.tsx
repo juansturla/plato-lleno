@@ -5,6 +5,7 @@ import type { AdoptionRequest, Pet, Profile, Shelter } from '../../lib/types'
 import { useLive } from '../../lib/useLive'
 import { sortApplications, statusInfo } from './adoption'
 import SaveApplications from './SaveApplications'
+import MyData from '../legal/MyData'
 import ShelterContact from './ShelterContact'
 
 type Row = AdoptionRequest & {
@@ -41,7 +42,7 @@ function Empty() {
 const Waiting = () => <p className="animate-pulse py-16 text-center text-muted" role="status">Cargando…</p>
 
 function List({ profile }: { profile: Profile }) {
-  const { anonymous, email } = useSession()
+  const { anonymous, email, profiles } = useSession()
   const { data, error, reload } = useLive(`applications:${profile.id}`, ['adoption_requests', 'pets'], async () => {
     const { data, error } = await supabase.from('adoption_requests')
       .select('*, pets(id, name, photo_url, status, shelters(name, phone))').eq('applicant_id', profile.id)
@@ -67,6 +68,7 @@ function List({ profile }: { profile: Profile }) {
           {data.map((row) => <li key={row.id}><Item row={row} reload={reload} /></li>)}
         </ul>
       )}
+      {data && <MyData canDelete={!profiles.shelter} />}
     </div>
   )
 }

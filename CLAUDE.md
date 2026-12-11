@@ -32,6 +32,8 @@ Admins are rows in `private.admins`, added only by SQL (`insert into private.adm
 
 Adopters have no account screen: the first application opens an anonymous session (`apply_for_pet`), and "Mis solicitudes" lets them save it with an email, or move it into an existing account (`start_merge` / `finish_merge`). Locally email changes need no confirmation (`enable_confirmations = false`); production must keep confirmations on. The CAPTCHA for anonymous sign-ins is not wired yet.
 
+Shelters' `owner_id` is private (column grants): find your own shelter with `rpc('my_shelter_id')` and select shelter columns by name, never `*`. Production steps that need Juan are in [docs/production-setup.md](docs/production-setup.md).
+
 Email: triggers put notices (new application, decision, shelter review) in `private.outbox`; a cron job wakes the Edge Function `send-emails` every minute, which sends through Resend (`RESEND_API_KEY`, `EMAIL_FROM`) or, locally, Mailpit (http://127.0.0.1:54324). Locally: `cp supabase/functions/.env.example supabase/functions/.env` before `supabase start`; `seed.sql` adds the matching Vault secrets. Auth emails use the Spanish templates in `supabase/templates/`, whose links carry `?token_hash=` (verified in `src/lib/supabase.ts`), so they work in any browser. A template or config change needs `supabase stop && supabase start`.
 
 To try the app locally without touching the real project, give Vite and the scripts the local URL and key from `supabase status` (`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`): values in the environment win over `.env.local`.
@@ -45,6 +47,7 @@ src/features/public/   gallery, pet page, donate box, live feedings
 src/features/adopter/  both sign-ins, adoption form, my applications
 src/features/shelter/  shelter dashboard: profile, pets, adoption inbox, activity
 src/features/impact/   public totals page
+src/features/legal/    privacy policy and terms (#/privacidad, #/terminos), consent, download my data, delete my account
 src/features/admin/    admin panel (#/admin): shelter review queue, reports, accounts, audit log, summary; MFA required
 firmware/feeder/       ESP32 sketch (servo + LCD); secrets.h is git-ignored
 scripts/               sample data, simulated feeder

@@ -31,3 +31,15 @@ Set in the dashboard or with `supabase config push` (which also pushes the email
    - `select vault.create_secret('https://<ref>.supabase.co/functions/v1/send-emails', 'send_emails_url');`
    - `select vault.create_secret('<the same NOTIFY_SECRET>', 'send_emails_secret');`
 5. Check: apply for a pet as a visitor; the shelter's email gets the notice within a minute. `private.outbox` shows `sent_at`, or `last_error` when sending failed.
+
+## Legal (Ley 25.326)
+
+- Set `VITE_CONTACT_EMAIL` in the site's build environment: the privacy policy and terms show it. Until then they show "[correo de contacto, a completar]".
+- Have a lawyer review `#/privacidad` and `#/terminos` (`src/features/legal/LegalPages.tsx`). When they change, update `LEGAL_UPDATED` in `src/features/legal/legal.ts`.
+- Check whether the database has to be registered with the AAIP.
+- Google Fonts receives visitors' IP addresses (the policy says so). Hosting the font with the site would remove that.
+- A shelter can't delete its own account: an admin closes the shelter first (suspend it, then delete its pets and account by SQL).
+
+## CI
+
+`.github/workflows/ci.yml` runs on GitHub once the code is pushed: unit tests, lint and build, and the database tests against a fresh local database. It needs no secrets.

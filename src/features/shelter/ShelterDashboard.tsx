@@ -12,6 +12,7 @@ import Review from './Review'
 import { fundTotal, pendingCount } from './requests'
 import { friendlyError } from './text'
 import { ErrorNote } from './ui'
+import MyData from '../legal/MyData'
 
 const Loading = () => <p role="status" className="py-16 text-center text-muted">Cargando tu refugio…</p>
 
@@ -125,6 +126,7 @@ function Dashboard({ shelter, reloadShelter }: { shelter: MyShelterRow; reloadSh
           {tab === 'activity' && <Activity donations={data.donations} feedings={data.feedings} fund={data.fund} />}
         </>
       )}
+      <MyData canDelete={false} />
     </div>
   )
 }

@@ -24,5 +24,7 @@ describe('parseRoute', () => {
     expect(parseRoute('#/me')).toEqual({ page: 'me' })
     expect(parseRoute('#/admin')).toEqual({ page: 'admin' })
     expect(parseRoute('#/password')).toEqual({ page: 'password' })
+    expect(parseRoute('#/privacidad')).toEqual({ page: 'privacidad' })
+    expect(parseRoute('#/terminos')).toEqual({ page: 'terminos' })
   })
 })

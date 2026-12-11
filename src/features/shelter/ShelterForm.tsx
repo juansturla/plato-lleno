@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { supabase } from '../../lib/supabase'
 import { emptyShelter, saveShelterArgs, shelterErrors, type Errors, type ShelterDraft } from './forms'
+import Consent from '../legal/Consent'
+import { consentError } from '../legal/legal'
 import { friendlyError } from './text'
 import { ErrorNote, Field } from './ui'
 
@@ -13,6 +15,8 @@ export default function ShelterForm({ draft: initial, defaultName = '', resubmit
   const [errors, setErrors] = useState<Errors<ShelterDraft>>({})
   const [failed, setFailed] = useState('')
   const [busy, setBusy] = useState(false)
+  const [consent, setConsent] = useState(editing) // accepted when the shelter was created
+  const [consentProblem, setConsentProblem] = useState('')
   const set = (patch: Partial<ShelterDraft>) => setDraft((d) => ({ ...d, ...patch }))
 
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -20,7 +24,8 @@ export default function ShelterForm({ draft: initial, defaultName = '', resubmit
     const found = shelterErrors(draft)
     setErrors(found)
     setFailed('')
-    if (Object.keys(found).length) return
+    setConsentProblem(consentError(consent, 'shelter'))
+    if (Object.keys(found).length || !consent) return
     setBusy(true)
     const saved = await supabase.rpc('save_my_shelter', saveShelterArgs(draft))
     const error = saved.error ?? (resubmit ? (await supabase.rpc('resubmit_shelter')).error : null)
@@ -69,6 +74,8 @@ export default function ShelterForm({ draft: initial, defaultName = '', resubmit
         <Field id="shelter-cuit" label="CUIT, si tienen (opcional)" error={errors.cuit}>{text('cuit', 20, { inputMode: 'numeric' })}</Field>
       </fieldset>
 
+      {!editing && <Consent what="shelter" checked={consent} error={consentProblem}
+        onChange={(checked) => { setConsent(checked); if (checked) setConsentProblem('') }} />}
       {failed && <ErrorNote>{failed}</ErrorNote>}
       <div className="flex flex-wrap gap-2">
         <button className="btn flex-1 sm:flex-none" disabled={busy}>
