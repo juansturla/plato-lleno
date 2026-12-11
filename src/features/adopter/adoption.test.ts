@@ -29,16 +29,21 @@ describe('applyError', () => {
 describe('statusInfo', () => {
   it('names each status', () => {
     expect(statusInfo('pending', 'Luna').label).toBe('Pendiente')
-    expect(statusInfo('accepted', 'Luna').label).toBe('Confirmada')
+    expect(statusInfo('accepted', 'Luna').label).toBe('Aceptada')
     expect(statusInfo('rejected', 'Luna').label).toBe('No aceptada')
+    expect(statusInfo('withdrawn', 'Luna').label).toBe('Cancelada')
   })
-  it('says the adoption is confirmed, not that a shelter approved it', () =>
-    expect(statusInfo('accepted', 'Luna')).toMatchObject({ label: 'Confirmada', text: expect.stringMatching(/confirmada/) }))
+  it('says the shelter reviews a pending application and will call', () =>
+    expect(statusInfo('pending', 'Luna').text).toMatch(/refugio.*llam/))
+  it('says the shelter chose them once accepted', () =>
+    expect(statusInfo('accepted', 'Luna')).toMatchObject({ label: 'Aceptada', text: expect.stringMatching(/refugio/) }))
   it('names the pet when celebrating', () => expect(statusInfo('accepted', 'Luna').title).toContain('Luna'))
 })
 
 describe('unavailableText', () => {
   it('is empty for an available pet', () => expect(unavailableText('available', 'Luna')).toBeNull())
+  it('is empty while the shelter talks to someone: people can still apply', () =>
+    expect(unavailableText('in_process', 'Luna')).toBeNull())
   it('says why otherwise', () => {
     expect(unavailableText('adopted', 'Luna')).toMatch(/Luna.*familia/)
     expect(unavailableText('in_treatment', 'Luna')).toMatch(/Luna.*tratamiento/)

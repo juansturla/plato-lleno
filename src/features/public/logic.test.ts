@@ -26,8 +26,9 @@ describe('visiblePets', () => {
     expect(ids(visiblePets(pets, { ...all, species: 'cat' }))).toEqual(['old'])
     expect(ids(visiblePets(pets, { ...all, species: 'dog', size: 'small' }))).toEqual([])
   })
-  it('keeps only available pets', () =>
-    expect(ids(visiblePets(pets, { ...all, onlyAvailable: true }))).toEqual(['new', 'old']))
+  it('keeps only pets people can apply for', () =>
+    expect(ids(visiblePets([...pets, pet({ id: 'talking', status: 'in_process' })], { ...all, onlyAvailable: true })))
+      .toEqual(['new', 'old', 'talking']))
   it('does not reorder the original list', () => {
     visiblePets(pets, all)
     expect(pets[0].id).toBe('adopted')
@@ -83,6 +84,7 @@ describe('pet labels', () => {
     expect(statusLabel(pet({ status: 'adopted', sex: 'male' }))).toBe('Adoptado')
     expect(statusLabel(pet({ status: 'in_treatment' }))).toBe('En tratamiento')
     expect(statusLabel(pet({}))).toBe('Disponible')
+    expect(statusLabel(pet({ status: 'in_process' }))).toBe('En conversación')
   })
   it('lists what is known', () => {
     expect(petFacts(pet({}))).toEqual(['Hembra', '2 años', 'Tamaño mediano'])

@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useSession } from '../../lib/session'
 import { supabase } from '../../lib/supabase'
 import type { AdoptionRequest, Pet, Profile, Shelter } from '../../lib/types'
@@ -56,14 +56,14 @@ function List({ profile }: { profile: Profile }) {
       )}
       {!!data?.length && (
         <ul className="mt-4 grid gap-4" aria-live="polite">
-          {data.map((row) => <li key={row.id}><Item row={row} /></li>)}
+          {data.map((row) => <li key={row.id}><Item row={row} reload={reload} /></li>)}
         </ul>
       )}
     </div>
   )
 }
 
-function Item({ row: { status, pets: pet } }: { row: Row }) {
+function Item({ row: { id, status, pets: pet }, reload }: { row: Row; reload: () => Promise<void> }) {
   const info = statusInfo(status, pet.name)
   const accepted = status === 'accepted'
   return (
@@ -88,7 +88,41 @@ function Item({ row: { status, pets: pet } }: { row: Row }) {
         </p>
         <p className="text-muted">{info.text}</p>
         {accepted && <ShelterContact shelter={pet.shelters} />}
+        {status === 'pending' && <Withdraw id={id} petName={pet.name} reload={reload} />}
       </div>
     </article>
+  )
+}
+
+/** Two steps, so a stray tap doesn't cancel an application. */
+function Withdraw({ id, petName, reload }: { id: string; petName: string; reload: () => Promise<void> }) {
+  const [asking, setAsking] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+
+  async function withdraw() {
+    setBusy(true)
+    setFailed(false)
+    const { error } = await supabase.rpc('withdraw_application', { p_request_id: id })
+    if (error) setFailed(true)
+    await reload()
+    setBusy(false)
+    setAsking(false)
+  }
+
+  if (!asking) return (
+    <button type="button" className="mt-3 min-h-11 cursor-pointer text-sm font-semibold text-muted underline" onClick={() => setAsking(true)}>
+      Cancelar solicitud
+    </button>
+  )
+  return (
+    <div className="mt-3 rounded-xl bg-paper p-3" role="group" aria-label={`Cancelar la solicitud por ${petName}`}>
+      <p className="font-semibold">¿Cancelás tu solicitud por {petName}?</p>
+      <div className="mt-2 flex gap-2">
+        <button type="button" className="btn flex-1 px-3" disabled={busy} onClick={() => void withdraw()}>{busy ? 'Cancelando…' : 'Sí, cancelar'}</button>
+        <button type="button" className="btn btn-ghost flex-1 px-3" disabled={busy} onClick={() => setAsking(false)}>No</button>
+      </div>
+      {failed && <p role="alert" className="mt-2 text-sm font-semibold text-alert">No pudimos cancelarla. Puede que el refugio ya haya decidido.</p>}
+    </div>
   )
 }

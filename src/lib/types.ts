@@ -3,7 +3,8 @@ export type Role = 'shelter' | 'adopter'
 export type Profile = { id: string; role: Role; name: string }
 export type Shelter = { id: string; owner_id: string; name: string; barrio: string; description: string; phone: string; created_at: string }
 export type Species = 'dog' | 'cat' | 'other'
-export type PetStatus = 'available' | 'in_treatment' | 'adopted'
+/** in_process: the shelter is talking to someone; people can still apply. */
+export type PetStatus = 'available' | 'in_process' | 'in_treatment' | 'adopted'
 export type Pet = {
   id: string; shelter_id: string; name: string; species: Species; sex: 'female' | 'male' | 'unknown'
   age: string; size: 'small' | 'medium' | 'large'; status: PetStatus; story: string
@@ -14,7 +15,7 @@ export type PetWithShelter = Pet & { shelters: Pick<Shelter, 'id' | 'name' | 'ba
 export type FeedingStatus = 'pending' | 'dispensing' | 'done' | 'failed'
 export type Feeding = { id: string; pet_id: string; donor_name: string; source: 'donation' | 'schedule' | 'twitch'; status: FeedingStatus; created_at: string; done_at: string | null }
 export type Donation = { id: string; pet_id: string; shelter_id: string; donor_name: string; amount: number; outcome: 'feeding' | 'fund'; created_at: string }
-export type RequestStatus = 'pending' | 'accepted' | 'rejected'
+export type RequestStatus = 'pending' | 'accepted' | 'rejected' | 'withdrawn'
 export type AdoptionRequest = {
   id: string; pet_id: string; applicant_id: string; applicant_name: string; phone: string
   housing: string; message: string; status: RequestStatus; created_at: string

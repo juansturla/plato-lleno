@@ -24,13 +24,21 @@ export default function AdoptBox({ pet }: { pet: PetWithShelter }) {
 
 const Waiting = () => <p className="animate-pulse text-muted" role="status">Cargando…</p>
 
+const closed = (status: AdoptionRequest['status']) => status === 'rejected' || status === 'withdrawn'
+
+function InProcessNote({ pet }: { pet: PetWithShelter }) {
+  if (pet.status !== 'in_process') return null
+  return <p className="mt-3 rounded-xl bg-feed/20 px-3 py-2 text-sm">El refugio ya está hablando con alguien por {pet.name}, pero podés mandar tu solicitud igual.</p>
+}
+
 function VisitorBox({ pet }: { pet: PetWithShelter }) {
   const unavailable = unavailableText(pet.status, pet.name)
   if (unavailable) return <p className="font-semibold">{unavailable}</p>
   return (
     <>
       <h2 className="text-xl font-extrabold">¿Le das un hogar a {pet.name}?</h2>
-      <p className="mt-1 text-muted">Completás un formulario corto y la adopción se confirma en el momento.</p>
+      <p className="mt-1 text-muted">Completás un formulario corto y {pet.shelters.name} te llama para conocerse.</p>
+      <InProcessNote pet={pet} />
       <button className="btn mt-4 w-full" onClick={() => { saveAfterLogin(window.location.hash); go('#/login/adopter') }}>
         Quiero adoptar
       </button>
@@ -66,8 +74,8 @@ function AdopterBox({ pet, profile }: { pet: PetWithShelter; profile: Profile })
         <h2 className="mt-2 text-xl font-extrabold">{info.title}</h2>
         <p className="mt-1 text-muted">{info.text}</p>
         {request.status === 'accepted' && <ShelterContact shelter={pet.shelters} />}
-        <a className="btn btn-ghost mt-4 w-full" href={request.status === 'rejected' ? '#/' : '#/me'}>
-          {request.status === 'rejected' ? 'Conocer otros animales' : 'Ver mis solicitudes'}
+        <a className="btn btn-ghost mt-4 w-full" href={closed(request.status) ? '#/' : '#/me'}>
+          {closed(request.status) ? 'Conocer otros animales' : 'Ver mis solicitudes'}
         </a>
       </div>
     )
@@ -103,7 +111,8 @@ function ApplyForm({ pet, profile, onSent }: { pet: PetWithShelter; profile: Pro
   return (
     <>
       <h2 className="text-xl font-extrabold">¿Le das un hogar a {pet.name}?</h2>
-      <p className="mt-1 text-muted">La adopción se confirma en el momento y le avisamos a {pet.shelters.name}.</p>
+      <p className="mt-1 text-muted">Le mandamos tu solicitud a {pet.shelters.name}. Si te elige, te llama para conocerse.</p>
+      <InProcessNote pet={pet} />
       <form noValidate className="mt-4 grid gap-4" onSubmit={(e) => { e.preventDefault(); void submit(e.currentTarget) }}>
         <Field label="Tu nombre" name="applicant_name" error={errors.applicant_name}>
           <input defaultValue={profile.name} autoComplete="name" maxLength={80} required />
@@ -121,7 +130,7 @@ function ApplyForm({ pet, profile, onSent }: { pet: PetWithShelter; profile: Pro
           <textarea rows={3} maxLength={1000} placeholder="Quiénes son en casa, si hay otros animales…" />
         </Field>
         {error && <p role="alert" className="rounded-xl bg-alert/10 px-3 py-2 font-semibold text-alert">{error}</p>}
-        <button className="btn w-full" disabled={busy}>{busy ? 'Enviando…' : `Adoptar a ${pet.name}`}</button>
+        <button className="btn w-full" disabled={busy}>{busy ? 'Enviando…' : 'Enviar solicitud'}</button>
       </form>
     </>
   )

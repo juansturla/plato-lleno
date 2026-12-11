@@ -22,12 +22,12 @@ export function PetPhoto({ pet, className = '', emojiSize = 'text-7xl', alt = ''
   )
 }
 
-const BADGE = { available: 'bg-white text-ink', in_treatment: 'bg-ink text-white', adopted: 'bg-leaf text-white' }
+const BADGE = { available: 'bg-white text-ink', in_process: 'bg-feed text-ink', in_treatment: 'bg-ink text-white', adopted: 'bg-leaf text-white' }
 
 export function StatusBadge({ pet }: { pet: Pet }) {
   return (
     <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm font-semibold whitespace-nowrap ${BADGE[pet.status]}`}>
-      <span aria-hidden="true">{{ available: '💚', in_treatment: '🩹', adopted: '🏡' }[pet.status]}</span>
+      <span aria-hidden="true">{{ available: '💚', in_process: '💬', in_treatment: '🩹', adopted: '🏡' }[pet.status]}</span>
       {statusLabel(pet)}
     </span>
   )

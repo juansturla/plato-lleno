@@ -8,7 +8,7 @@ import { Confirm } from './ui'
 export type InboxRequest = AdoptionRequest & { pets: Pick<Pet, 'id' | 'name' | 'photo_url' | 'status'> }
 
 const statusColor: Record<RequestStatus, string> = {
-  pending: 'border-feed bg-feed/20', accepted: 'border-leaf/30 bg-leaf/10 text-leaf', rejected: 'bg-paper text-muted',
+  pending: 'border-feed bg-feed/20', accepted: 'border-leaf/30 bg-leaf/10 text-leaf', rejected: 'bg-paper text-muted', withdrawn: 'bg-paper text-muted',
 }
 
 export default function Inbox({ requests, reload }: { requests: InboxRequest[]; reload: () => Promise<void> }) {

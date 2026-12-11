@@ -2,7 +2,7 @@ import type { Feeding, FeedingStatus, Pet, PetStatus, PetWithShelter, Species } 
 
 export type Filters = { species: Species | 'all'; size: Pet['size'] | 'all'; onlyAvailable: boolean }
 
-const ORDER: Record<PetStatus, number> = { available: 0, in_treatment: 1, adopted: 2 }
+const ORDER: Record<PetStatus, number> = { available: 0, in_process: 1, in_treatment: 2, adopted: 3 }
 
 const byStatus = (a: Pet, b: Pet) => ORDER[a.status] - ORDER[b.status] || b.created_at.localeCompare(a.created_at)
 
@@ -10,7 +10,7 @@ export function visiblePets(pets: PetWithShelter[], f: Filters): PetWithShelter[
   return pets
     .filter((p) => (f.species === 'all' || p.species === f.species)
       && (f.size === 'all' || p.size === f.size)
-      && (!f.onlyAvailable || p.status === 'available'))
+      && (!f.onlyAvailable || p.status === 'available' || p.status === 'in_process'))
     .sort(byStatus)
 }
 
@@ -76,6 +76,7 @@ export function isServing(feedings: Feeding[], petId: string, now: Date): boolea
 
 export function statusLabel({ status, sex }: Pick<Pet, 'status' | 'sex'>): string {
   if (status === 'adopted') return sex === 'female' ? 'Adoptada' : 'Adoptado'
+  if (status === 'in_process') return 'En conversación'
   return status === 'in_treatment' ? 'En tratamiento' : 'Disponible'
 }
 

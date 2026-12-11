@@ -7,7 +7,7 @@ import { PET_STATUS, SPECIES } from './text'
 import { Confirm } from './ui'
 
 const statusColor: Record<PetStatus, string> = {
-  available: 'border-leaf/30 bg-leaf/10 text-leaf', in_treatment: 'border-feed bg-feed/20', adopted: 'bg-paper text-muted',
+  available: 'border-leaf/30 bg-leaf/10 text-leaf', in_process: 'border-feed bg-feed', in_treatment: 'border-feed bg-feed/20', adopted: 'bg-paper text-muted',
 }
 
 export default function Pets({ shelterId, pets, reload }: { shelterId: string; pets: Pet[]; reload: () => Promise<void> }) {

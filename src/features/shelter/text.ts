@@ -3,8 +3,8 @@ import type { FeedingStatus, Pet, PetStatus, RequestStatus, Species } from '../.
 export const SPECIES: Record<Species, string> = { dog: 'Perro', cat: 'Gato', other: 'Otro' }
 export const SEX: Record<Pet['sex'], string> = { unknown: 'No sé', female: 'Hembra', male: 'Macho' }
 export const SIZE: Record<Pet['size'], string> = { small: 'Chico', medium: 'Mediano', large: 'Grande' }
-export const PET_STATUS: Record<PetStatus, string> = { available: 'En adopción', in_treatment: 'En tratamiento', adopted: 'Adoptado' }
-export const REQUEST_STATUS: Record<RequestStatus, string> = { pending: 'Pendiente', accepted: 'Aceptada', rejected: 'Rechazada' }
+export const PET_STATUS: Record<PetStatus, string> = { available: 'En adopción', in_process: 'En conversación', in_treatment: 'En tratamiento', adopted: 'Adoptado' }
+export const REQUEST_STATUS: Record<RequestStatus, string> = { pending: 'Pendiente', accepted: 'Aceptada', rejected: 'Rechazada', withdrawn: 'Cancelada' }
 export const FEEDING_STATUS: Record<FeedingStatus, string> = {
   pending: 'En cola', dispensing: 'Sirviendo…', done: 'Servido', failed: 'No salió',
 }

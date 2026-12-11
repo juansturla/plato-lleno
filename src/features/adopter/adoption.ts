@@ -31,15 +31,19 @@ export function statusInfo(status: RequestStatus, petName: string): { label: str
   switch (status) {
     case 'pending': return {
       label: 'Pendiente', emoji: '⏳', title: 'Tu solicitud está en camino', badge: 'border-feed bg-feed/20',
-      text: `El refugio la está mirando. Apenas decida sobre ${petName}, lo vas a ver acá.`,
+      text: `El refugio la va a revisar y te llama si quiere conocerte. Apenas decida sobre ${petName}, lo vas a ver acá.`,
     }
     case 'accepted': return {
-      label: 'Confirmada', emoji: '🎉', title: `¡${petName} se va a casa con vos!`, badge: 'border-leaf bg-leaf text-white',
-      text: 'La adopción quedó confirmada.',
+      label: 'Aceptada', emoji: '🎉', title: `¡${petName} se va a casa con vos!`, badge: 'border-leaf bg-leaf text-white',
+      text: 'El refugio aceptó tu solicitud.',
     }
     case 'rejected': return {
       label: 'No aceptada', emoji: '💛', title: 'Esta vez no pudo ser',
       badge: 'text-muted', text: `El refugio no aceptó tu solicitud por ${petName}. Hay más animales esperando una familia.`,
+    }
+    case 'withdrawn': return {
+      label: 'Cancelada', emoji: '↩️', title: 'Cancelaste esta solicitud',
+      badge: 'text-muted', text: `Le avisamos al refugio que ya no buscás adoptar a ${petName}.`,
     }
   }
 }
