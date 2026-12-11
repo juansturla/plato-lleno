@@ -2,11 +2,9 @@
 
 Animal shelters in Rosario, Argentina list their pets. Anyone can apply to adopt one, or donate and watch a real feeder drop food, live.
 
-**[Try it live](https://plato-lleno-vert.vercel.app)** · **[Vote for us 🗳️](https://supabase.com/builderday/city/rosario/p/plato-lleno)**
+**[Try it live](https://plato-lleno-vert.vercel.app)**
 
-Plato Lleno is competing in Supabase Builder Day Rosario, and anyone can vote.
-
-Built in a 90-minute Supabase hackathon.
+Built in 90 minutes at the Supabase Builder Day Rosario hackathon.
 
 Someone donates from their phone, and every open screen sees the plate fill up:
 
