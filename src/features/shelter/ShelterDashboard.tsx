@@ -37,13 +37,19 @@ export default function ShelterDashboard() {
   return <MyShelter key={profile.id} profile={profile} />
 }
 
+/** Every column but owner_id, which nobody can read. */
+const SHELTER_COLUMNS = 'id, name, barrio, description, phone, created_at, status, review_note, has_feeder'
+
 export type MyShelterRow = Shelter & { shelter_details: Omit<ShelterDetails, 'shelter_id'> | null }
 
 function MyShelter({ profile }: { profile: Profile }) {
   // Live on shelters too, so an approval shows up without reloading.
   const { data, error, reload } = useLive(`my-shelter:${profile.id}`, ['pets', 'shelters'], async () => {
+    const mine = await supabase.rpc('my_shelter_id')
+    if (mine.error) throw mine.error
+    if (!mine.data) return { shelter: null }
     const { data, error } = await supabase.from('shelters')
-      .select('*, shelter_details(contact_name, address, links, cuit)').eq('owner_id', profile.id).maybeSingle()
+      .select(`${SHELTER_COLUMNS}, shelter_details(contact_name, address, links, cuit)`).eq('id', mine.data as string).maybeSingle()
     if (error) throw error
     return { shelter: data as MyShelterRow | null } // wrapped: to useLive, a bare null means "still loading"
   })

@@ -43,16 +43,16 @@ export function adoptionWatcher() {
   }
 }
 
-type Viewer = { userShelterProfile: string | undefined; shelterOf: (petId: string) => string | undefined }
+type Viewer = { shelterOf: (petId: string) => string | undefined }
 
-/** Who sees an adoption: `ownerId` is the profile that owns the pet's shelter. */
-export function showsAdoption(route: Route, adoption: { shelterId: string; ownerId?: string }, viewer: Viewer): boolean {
+/** Who sees an adoption: `mine` says the pet's shelter belongs to the viewer (the database's `is_mine`). */
+export function showsAdoption(route: Route, adoption: { shelterId: string; mine?: boolean }, viewer: Viewer): boolean {
   switch (route.page) {
     case 'gallery':
     case 'impacto': return true
     case 'refugio': return route.id === adoption.shelterId
     case 'pet': return viewer.shelterOf(route.id) === adoption.shelterId
-    case 'shelter': return !!viewer.userShelterProfile && viewer.userShelterProfile === adoption.ownerId
+    case 'shelter': return !!adoption.mine
     default: return false
   }
 }

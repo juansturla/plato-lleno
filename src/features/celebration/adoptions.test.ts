@@ -69,9 +69,9 @@ describe('adoptionWatcher', () => {
 })
 
 describe('showsAdoption', () => {
-  const adoption = { shelterId: 's1', ownerId: 'ana' }
-  const viewer = { userShelterProfile: undefined as string | undefined, shelterOf: (id: string) => ({ luna: 's1', tom: 's2' })[id] }
-  const shows = (route: Parameters<typeof showsAdoption>[0], v = viewer, a: { shelterId: string; ownerId?: string } = adoption) => showsAdoption(route, a, v)
+  const adoption = { shelterId: 's1', mine: false }
+  const viewer = { shelterOf: (id: string) => ({ luna: 's1', tom: 's2' })[id] }
+  const shows = (route: Parameters<typeof showsAdoption>[0], a: { shelterId: string; mine?: boolean } = adoption) => showsAdoption(route, a, viewer)
 
   it('shows every adoption on the gallery and the projector page', () => {
     expect(shows({ page: 'gallery' })).toBe(true)
@@ -87,10 +87,9 @@ describe('showsAdoption', () => {
   })
 
   it('shows the dashboard only its own adoptions', () => {
-    expect(shows({ page: 'shelter' }, { ...viewer, userShelterProfile: 'ana' })).toBe(true)
-    expect(shows({ page: 'shelter' }, { ...viewer, userShelterProfile: 'beto' })).toBe(false)
+    expect(shows({ page: 'shelter' }, { shelterId: 's1', mine: true })).toBe(true)
     expect(shows({ page: 'shelter' })).toBe(false)
-    expect(shows({ page: 'shelter' }, viewer, { shelterId: 's1' })).toBe(false)
+    expect(shows({ page: 'shelter' }, { shelterId: 's1' })).toBe(false)
   })
 
   it('never interrupts sign-in or my applications', () => {

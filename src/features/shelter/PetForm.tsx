@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'r
 import { supabase } from '../../lib/supabase'
 import type { Pet, Species } from '../../lib/types'
 import { emptyPet, petErrors, petValues, type Errors, type PetDraft } from './forms'
-import { preparePhoto } from './photo'
+import { preparePhoto, storedPhotoPath } from './photo'
 import { PET_STATUS, SEX, SIZE, SPECIES, friendlyError } from './text'
 import { ErrorNote, Field } from './ui'
 
@@ -86,8 +86,11 @@ export default function PetForm({ shelterId, pet, onSaved, onCancel }: {
       ? await supabase.from('pets').update(values).eq('id', pet.id).select('id, name').single()
       : await supabase.from('pets').insert({ ...values, shelter_id: shelterId }).select('id, name').single()
     setBusy(false)
-    if (error) setFailed(friendlyError(error))
-    else onSaved(data)
+    if (error) { setFailed(friendlyError(error)); return }
+    // A replaced photo is not needed anymore. If removing it fails, it only takes space.
+    const old = pet && pet.photo_url !== photo_url && storedPhotoPath(pet.photo_url, shelterId)
+    if (old) void supabase.storage.from('pet-photos').remove([old])
+    onSaved(data)
   }
 
   const shown = photo?.preview ?? photoUrl

@@ -19,3 +19,10 @@ export async function preparePhoto(file: Blob): Promise<Blob> {
   return new Promise((resolve, reject) =>
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('no blob'))), 'image/jpeg', 0.85))
 }
+
+/** The storage path of a photo this shelter uploaded (`<shelter>/<file>`), from its public URL. Null for anything else. */
+export function storedPhotoPath(url: string | null, shelterId: string): string | null {
+  const match = url?.match(/\/storage\/v1\/object\/public\/pet-photos\/([^/]+)\/([^/]+)$/)
+  if (!match || match[1] !== shelterId || match[2].startsWith('.')) return null
+  return `${match[1]}/${match[2]}`
+}

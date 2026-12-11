@@ -30,7 +30,8 @@ returns uuid language sql as $$
   insert into public.shelters (owner_id, name, status) values (tests.new_user(p_email, 'shelter'), p_name, p_status) returning id
 $$;
 
-create or replace function tests.owner_of(p_shelter uuid) returns uuid language sql as $$
+-- Security definer: tests call it while acting as users, who can't read owner_id.
+create or replace function tests.owner_of(p_shelter uuid) returns uuid language sql security definer as $$
   select owner_id from public.shelters where id = p_shelter
 $$;
 

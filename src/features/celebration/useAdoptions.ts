@@ -6,15 +6,17 @@ import { supabase } from '../../lib/supabase'
 import type { Pet, Shelter } from '../../lib/types'
 import { adoptionWatcher, showsAdoption } from './adoptions'
 
-type Owner = Pick<Shelter, 'id' | 'name' | 'owner_id'>
+type Owner = Pick<Shelter, 'id' | 'name'>
 export type Adoption = { pet: Pet; shelter?: Owner }
 
 const RETRY_MS = 3000
 
 /** The adoptions to celebrate on this page, oldest first, and a way to finish the first one. */
 export function useAdoptions(route: Route) {
-  const { profiles } = useSession()
   const [watcher] = useState(adoptionWatcher)
+  // The viewer's shelter, for the dashboard: load again when who is signed in changes.
+  const viewer = useSession().profiles.shelter?.id
+  const [myShelter, setMyShelter] = useState<string | null>(null)
   const [queue, setQueue] = useState<Adoption[]>([])
 
   useEffect(() => {
@@ -27,11 +29,13 @@ export function useAdoptions(route: Route) {
       clearTimeout(retry)
       const mine = ++latest
       const loaded = watcher.startLoad()
-      const [pets, owners] = await Promise.all([
+      const [pets, owners, own] = await Promise.all([
         supabase.from('pets').select('id, status, shelter_id'),
-        supabase.from('shelters').select('id, name, owner_id'),
+        supabase.from('shelters').select('id, name'),
+        viewer ? supabase.rpc('my_shelter_id') : Promise.resolve({ data: null }),
       ])
       if (!active || mine !== latest) return
+      setMyShelter((own.data as string | null) ?? null)
       for (const s of (owners.data ?? []) as Owner[]) shelters.set(s.id, s)
       if (pets.data) loaded(pets.data as Pick<Pet, 'id' | 'status' | 'shelter_id'>[])
       if (pets.error || owners.error) retry = setTimeout(() => void load(), RETRY_MS)
@@ -40,7 +44,7 @@ export function useAdoptions(route: Route) {
     async function celebrate(pet: Pet) {
       let shelter = shelters.get(pet.shelter_id)
       if (!shelter) { // a shelter that joined after the load
-        const { data } = await supabase.from('shelters').select('id, name, owner_id').eq('id', pet.shelter_id).maybeSingle()
+        const { data } = await supabase.from('shelters').select('id, name').eq('id', pet.shelter_id).maybeSingle()
         shelter = (data as Owner | null) ?? undefined
         if (shelter) shelters.set(shelter.id, shelter)
       }
@@ -69,12 +73,12 @@ export function useAdoptions(route: Route) {
       if (import.meta.env.DEV) window.removeEventListener('dev:celebrate', pretend)
       void supabase.removeChannel(channel)
     }
-  }, [watcher])
+  }, [watcher, viewer])
 
   const wanted = queue.filter(({ pet, shelter }) => showsAdoption(
     route,
-    { shelterId: pet.shelter_id, ownerId: shelter?.owner_id },
-    { userShelterProfile: profiles.shelter?.id, shelterOf: watcher.shelterOf },
+    { shelterId: pet.shelter_id, mine: !!shelter && shelter.id === myShelter },
+    { shelterOf: watcher.shelterOf },
   ))
   // Drop what this page doesn't show, so it doesn't turn up later on another one.
   if (wanted.length < queue.length) setQueue(wanted)

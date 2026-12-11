@@ -24,7 +24,7 @@ async function loadShelter(id: string) {
   for (const r of [shelter, pets, feedings]) if (r.error) throw r.error
   return {
     loadedAt: Date.now(),
-    shelter: shelter.data as (Omit<Shelter, 'owner_id' | 'created_at'> & { has_feeder: boolean }) | null,
+    shelter: shelter.data as Omit<Shelter, 'created_at' | 'status' | 'review_note'> | null,
     pets: pets.data as PetWithShelter[],
     feedings: feedings.data as Feeding[],
     // The page still works without the totals.

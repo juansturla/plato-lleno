@@ -3,7 +3,7 @@ export type Role = 'shelter' | 'adopter'
 export type Profile = { id: string; role: Role; name: string }
 export type ShelterStatus = 'pending' | 'approved' | 'rejected' | 'suspended'
 export type Shelter = {
-  id: string; owner_id: string; name: string; barrio: string; description: string; phone: string; created_at: string
+  id: string; name: string; barrio: string; description: string; phone: string; created_at: string; has_feeder: boolean
   /** Only an admin changes these. review_note explains a rejection or suspension. */
   status: ShelterStatus; review_note: string | null
 }
@@ -17,8 +17,8 @@ export type Pet = {
   age: string; size: 'small' | 'medium' | 'large'; status: PetStatus; story: string
   photo_url: string | null; daily_portions: number; created_at: string; archived_at: string | null
 }
-/** `has_feeder` is computed by the database: select it by name, `shelters(..., has_feeder)`. */
-export type PetWithShelter = Pet & { shelters: Pick<Shelter, 'id' | 'name' | 'barrio' | 'phone'> & { has_feeder: boolean } }
+/** `has_feeder` is kept by the database (a device is registered). Select shelter columns by name: owner_id is private. */
+export type PetWithShelter = Pet & { shelters: Pick<Shelter, 'id' | 'name' | 'barrio' | 'phone' | 'has_feeder'> }
 export type FeedingStatus = 'pending' | 'dispensing' | 'done' | 'failed'
 export type Feeding = { id: string; pet_id: string; donor_name: string; source: 'donation' | 'schedule' | 'twitch'; status: FeedingStatus; created_at: string; done_at: string | null }
 export type Donation = { id: string; pet_id: string; shelter_id: string; donor_name: string; amount: number; outcome: 'feeding' | 'fund'; created_at: string }

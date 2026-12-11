@@ -32,7 +32,7 @@ select is((public.donate(tests.id('pet'), 500, 'Ana')) ->> 'outcome', 'fund', 'w
 select is((public.donate(tests.id('pet2'), 500, 'Ana')) ->> 'outcome', 'feeding', 'with its own feeder, a donation feeds the pet');
 
 select tests.act_as(null);
-select is((select array_agg(s.id) from public.shelters s where public.has_feeder(s)), array[tests.id('s2')],
+select is((select array_agg(s.id) from public.shelters s where s.has_feeder), array[tests.id('s2')],
   'anyone can see which shelters have a feeder');
 reset role;
 

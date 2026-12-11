@@ -50,8 +50,9 @@ const shelters = [
 
 try {
   for (const { email, pets, ...info } of shelters) {
-    const { client, userId } = await signIn({ email, name: info.name, role: 'shelter' })
-    let shelter = must(await client.from('shelters').select('id, status').eq('owner_id', userId).maybeSingle(), 'find shelter')
+    const { client } = await signIn({ email, name: info.name, role: 'shelter' })
+    const mine = must(await client.rpc('my_shelter_id'), 'find shelter')
+    let shelter = mine && must(await client.from('shelters').select('id, status').eq('id', mine).maybeSingle(), 'read shelter')
     if (!shelter) {
       const id = must(await client.rpc('save_my_shelter', {
         p_name: info.name, p_barrio: info.barrio, p_description: info.description, p_phone: info.phone,
