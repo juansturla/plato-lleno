@@ -8,6 +8,19 @@ Plato Lleno is competing in Supabase Builder Day Rosario, and anyone can vote.
 
 Built in a 90-minute Supabase hackathon.
 
+Someone donates from their phone, and every open screen sees the plate fill up:
+
+![A donation made on a phone, with the plate filling up live on the phone and on a second screen](docs/media/donate.gif)
+
+Someone else adopts, and every screen celebrates:
+
+![An adoption made on a phone, with fireworks appearing on the phone and on a second screen](docs/media/adopt.gif)
+
+| | |
+|---|---|
+| ![Gallery with the live feed of donations](docs/media/gallery.jpg) | ![A pet's page, with its donation form](docs/media/pet.jpg) |
+| ![Public totals page](docs/media/impact.jpg) | ![A shelter's dashboard](docs/media/shelter.jpg) |
+
 ## How it works
 
 1. A shelter signs up and adds a pet with a photo. It appears in the gallery instantly.
