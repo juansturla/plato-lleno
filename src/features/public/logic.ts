@@ -92,3 +92,11 @@ export const money = (pesos: number) => `$${pesos.toLocaleString('es-AR')}`
 
 /** The bowl and the live meal feed only make sense where a feeder is serving someone. */
 export const anyFeeder = (pets: PetWithShelter[]) => pets.some((p) => p.status !== 'adopted' && p.shelters.has_feeder)
+
+/** Same limit as reports.reason in the database. */
+export function reportError(reason: string): string | null {
+  const text = reason.trim()
+  if (!text) return 'Contanos qué pasa.'
+  if (text.length > 500) return 'Usá hasta 500 letras.'
+  return null
+}

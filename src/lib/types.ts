@@ -1,7 +1,14 @@
 // Rows as the database returns them. Keep in sync with supabase/migrations.
 export type Role = 'shelter' | 'adopter'
 export type Profile = { id: string; role: Role; name: string }
-export type Shelter = { id: string; owner_id: string; name: string; barrio: string; description: string; phone: string; created_at: string }
+export type ShelterStatus = 'pending' | 'approved' | 'rejected' | 'suspended'
+export type Shelter = {
+  id: string; owner_id: string; name: string; barrio: string; description: string; phone: string; created_at: string
+  /** Only an admin changes these. review_note explains a rejection or suspension. */
+  status: ShelterStatus; review_note: string | null
+}
+/** What an admin checks before approving. Only the owner and admins can read it. */
+export type ShelterDetails = { shelter_id: string; contact_name: string; address: string; links: string; cuit: string }
 export type Species = 'dog' | 'cat' | 'other'
 /** in_process: the shelter is talking to someone; people can still apply. */
 export type PetStatus = 'available' | 'in_process' | 'in_treatment' | 'adopted'

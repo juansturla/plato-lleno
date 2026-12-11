@@ -9,12 +9,13 @@ import MyApplications from './features/adopter/MyApplications'
 import Celebration from './features/celebration/Celebration'
 import ImpactPage from './features/impact/ImpactPage'
 import ShelterDashboard from './features/shelter/ShelterDashboard'
+import AdminPage from './features/admin/AdminPage'
 
 export default function App() {
   const session = useLoadSession()
   useFinishOneClick(session)
   const route = useRoute()
-  const { profiles, signedIn } = session
+  const { profiles, signedIn, admin } = session
   return (
     <SessionContext value={session}>
       <header className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-3">
@@ -27,6 +28,7 @@ export default function App() {
           <a className="chip" href={profiles.shelter ? '#/shelter' : '#/login/shelter'}>
             {profiles.shelter ? 'Mi refugio' : 'Soy refugio'}
           </a>
+          {admin !== 'none' && <a className="chip" href="#/admin">Admin</a>}
           {signedIn && <button className="chip cursor-pointer" onClick={() => void signOut()}>Salir</button>}
         </nav>
       </header>
@@ -38,6 +40,7 @@ export default function App() {
         {route.page === 'impacto' && <ImpactPage />}
         {route.page === 'me' && <MyApplications />}
         {route.page === 'shelter' && <ShelterDashboard />}
+        {route.page === 'admin' && <AdminPage />}
       </main>
       <Celebration route={route} />
       <footer className="mx-auto max-w-5xl px-4 pb-8 text-sm text-muted">

@@ -6,6 +6,7 @@ import { telHref } from '../adopter/adoption'
 import type { ImpactRow } from '../impact/impact'
 import { byMeal, isServing, money, portionsToday, visiblePets } from './logic'
 import { LoadError, PetCard } from './parts'
+import Report from './Report'
 import { useNow } from './useNow'
 
 async function loadShelter(id: string) {
@@ -131,6 +132,7 @@ export default function ShelterPage({ id }: { id: string }) {
           {cards(rest)}
         </section>
       )}
+      <div className="mt-8"><Report type="shelter" id={shelter.id} what="este refugio" /></div>
     </article>
   )
 }

@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 import { useSession } from '../../lib/session'
 import { supabase } from '../../lib/supabase'
-import type { Donation, Pet, Profile, Shelter } from '../../lib/types'
+import type { Donation, Pet, Profile, Shelter, ShelterDetails } from '../../lib/types'
 import { useLive } from '../../lib/useLive'
 import Activity, { type PetDonation, type PetFeeding } from './Activity'
 import Inbox, { type InboxRequest } from './Inbox'
 import Pets from './Pets'
 import ShelterForm from './ShelterForm'
+import { shelterDraft } from './forms'
+import Review from './Review'
 import { fundTotal, pendingCount } from './requests'
 import { friendlyError } from './text'
 import { ErrorNote } from './ui'
@@ -35,14 +37,19 @@ export default function ShelterDashboard() {
   return <MyShelter key={profile.id} profile={profile} />
 }
 
+export type MyShelterRow = Shelter & { shelter_details: Omit<ShelterDetails, 'shelter_id'> | null }
+
 function MyShelter({ profile }: { profile: Profile }) {
-  const { data, error, reload } = useLive(`my-shelter:${profile.id}`, ['pets'], async () => {
-    const { data, error } = await supabase.from('shelters').select('*').eq('owner_id', profile.id).maybeSingle()
+  // Live on shelters too, so an approval shows up without reloading.
+  const { data, error, reload } = useLive(`my-shelter:${profile.id}`, ['pets', 'shelters'], async () => {
+    const { data, error } = await supabase.from('shelters')
+      .select('*, shelter_details(contact_name, address, links, cuit)').eq('owner_id', profile.id).maybeSingle()
     if (error) throw error
-    return { shelter: data as Shelter | null } // wrapped: to useLive, a bare null means "still loading"
+    return { shelter: data as MyShelterRow | null } // wrapped: to useLive, a bare null means "still loading"
   })
   if (!data) return error ? <LoadFailed message={error} reload={reload} /> : <Loading />
   if (!data.shelter) return <ShelterForm defaultName={profile.name} onSaved={reload} />
+  if (data.shelter.status !== 'approved') return <Review shelter={data.shelter} reload={reload} />
   return <Dashboard key={data.shelter.id} shelter={data.shelter} reloadShelter={reload} />
 }
 
@@ -65,13 +72,14 @@ async function loadAll(shelterId: string) {
 
 type Tab = 'pets' | 'requests' | 'activity'
 
-function Dashboard({ shelter, reloadShelter }: { shelter: Shelter; reloadShelter: () => Promise<void> }) {
+function Dashboard({ shelter, reloadShelter }: { shelter: MyShelterRow; reloadShelter: () => Promise<void> }) {
   const { data, error, reload } = useLive(`dashboard:${shelter.id}`, ['pets', 'adoption_requests', 'donations', 'feedings'], () => loadAll(shelter.id))
   const [tab, setTab] = useState<Tab>('pets')
   const [editing, setEditing] = useState(false)
 
   if (editing) return (
-    <ShelterForm shelter={shelter} onCancel={() => setEditing(false)} onSaved={async () => { await reloadShelter(); setEditing(false) }} />
+    <ShelterForm draft={shelterDraft(shelter, shelter.shelter_details)} onCancel={() => setEditing(false)}
+      onSaved={async () => { await reloadShelter(); setEditing(false) }} />
   )
 
   const pending = pendingCount(data?.requests ?? [])

@@ -12,10 +12,12 @@ const statusColor: Record<RequestStatus, string> = {
 }
 
 export default function Inbox({ requests, reload }: { requests: InboxRequest[]; reload: () => Promise<void> }) {
-  const [asking, setAsking] = useState<{ request: InboxRequest; accept: boolean } | null>(null)
+  const [asking, setAsking] = useState<{ request: InboxRequest; accept: boolean | 'spam' } | null>(null)
 
-  async function decide(request: InboxRequest, accept: boolean) {
-    const { error } = await supabase.rpc('decide_adoption', { p_request_id: request.id, p_accept: accept })
+  async function decide(request: InboxRequest, accept: boolean | 'spam') {
+    const { error } = accept === 'spam'
+      ? await supabase.rpc('mark_spam', { p_request_id: request.id })
+      : await supabase.rpc('decide_adoption', { p_request_id: request.id, p_accept: accept })
     void reload() // also after an error: it usually means the list was out of date
     if (error) throw error
   }
@@ -50,15 +52,26 @@ export default function Inbox({ requests, reload }: { requests: InboxRequest[]; 
                 <button type="button" className="btn btn-ghost flex-1 px-3" onClick={() => setAsking({ request: r, accept: false })}>Rechazar</button>
               </div>
             )}
+            {r.status === 'pending' && (
+              <button type="button" className="mt-2 min-h-11 cursor-pointer text-sm text-muted underline" onClick={() => setAsking({ request: r, accept: 'spam' })}>
+                Es spam
+              </button>
+            )}
           </li>
         ))}
       </ul>
 
-      {asking && (
+      {asking && asking.accept === 'spam' && (
+        <Confirm title={`¿La solicitud de ${asking.request.applicant_name} es spam?`} action="Sí, es spam" danger
+          onConfirm={() => decide(asking.request, 'spam')} onClose={() => setAsking(null)}>
+          <p>La rechazamos y le avisamos al equipo de Plato Lleno, que puede bloquear ese teléfono. No se puede deshacer.</p>
+        </Confirm>
+      )}
+      {asking && asking.accept !== 'spam' && (
         <Confirm
           title={asking.accept ? `¿${asking.request.pets.name} se va con ${asking.request.applicant_name}?` : `¿Rechazar a ${asking.request.applicant_name}?`}
           action={asking.accept ? 'Sí, aceptar' : 'Sí, rechazar'} danger={!asking.accept}
-          onConfirm={() => decide(asking.request, asking.accept)} onClose={() => setAsking(null)}>
+          onConfirm={() => decide(asking.request, asking.accept as boolean)} onClose={() => setAsking(null)}>
           <p>{asking.accept
             ? `${asking.request.pets.name} va a figurar como adoptado y las demás solicitudes se rechazan solas. No se puede deshacer.`
             : 'No se puede deshacer.'}</p>

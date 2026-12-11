@@ -6,6 +6,7 @@ import { DONATIONS_OPEN } from '../../lib/flags'
 import AdoptBox from '../adopter/AdoptBox'
 import DonateBox, { type PetToFeed } from './DonateBox'
 import DonationsSoon from './DonationsSoon'
+import Report from './Report'
 import { petFacts, portionsToday } from './logic'
 import { FeedingText, LoadError, PetPhoto, StatusBadge } from './parts'
 import { useNow } from './useNow'
@@ -87,6 +88,7 @@ export default function PetPage({ id }: { id: string }) {
               {shelter.phone && <> · <a className="font-semibold text-leaf underline" href={`tel:${shelter.phone.replace(/[^\d+]/g, '')}`}>{shelter.phone}</a></>}
             </p>
           </section>
+          <Report type="pet" id={pet.id} what="esta publicación" />
           {feedings.length > 0 && (
             <section>
               <h2 className="text-xl font-extrabold">Quiénes le llenaron el plato</h2>

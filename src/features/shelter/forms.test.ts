@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { emptyPet, petErrors, petValues, shelterErrors, shelterValues } from './forms'
+import { emptyPet, petErrors, petValues, saveShelterArgs, shelterDraft, shelterErrors, shelterValues } from './forms'
 
 const pet = { ...emptyPet, name: 'Luna', species: 'dog' as const }
 
@@ -28,17 +28,44 @@ describe('petValues', () => {
 })
 
 describe('shelter form', () => {
-  const draft = { name: ' Patitas ', barrio: ' Fisherton', description: '', phone: ' 341 555 ' }
-  it('needs only a name', () => {
+  const draft = {
+    name: ' Patitas ', barrio: ' Fisherton', description: '', phone: ' 341 555 ',
+    contact_name: ' Marta ', address: '', links: ' @patitas ', cuit: '',
+  }
+  it('needs a name, and a contact person and phone so an admin can check it', () => {
     expect(shelterErrors(draft)).toEqual({})
-    expect(shelterErrors({ ...draft, name: ' ' })).toHaveProperty('name')
+    expect(Object.keys(shelterErrors({ ...draft, name: ' ', contact_name: '', phone: ' ' }))).toEqual(['name', 'phone', 'contact_name'])
   })
   it('limits what the database limits', () => {
-    expect(shelterErrors({ name: 'a'.repeat(81), barrio: 'a'.repeat(81), description: 'a'.repeat(1001), phone: '1'.repeat(41) }))
-      .toEqual({ name: expect.any(String), barrio: expect.any(String), description: expect.any(String), phone: expect.any(String) })
+    expect(shelterErrors({
+      name: 'a'.repeat(81), barrio: 'a'.repeat(81), description: 'a'.repeat(1001), phone: '1'.repeat(41),
+      contact_name: 'a'.repeat(81), address: 'a'.repeat(201), links: 'a'.repeat(501), cuit: '1'.repeat(21),
+    })).toEqual({
+      name: expect.any(String), barrio: expect.any(String), description: expect.any(String), phone: expect.any(String),
+      contact_name: expect.any(String), address: expect.any(String), links: expect.any(String), cuit: expect.any(String),
+    })
   })
   it('sends only the columns the database accepts', () => {
-    expect(shelterValues({ ...draft, id: 'x', owner_id: 'y' } as typeof draft))
-      .toEqual({ name: 'Patitas', barrio: 'Fisherton', description: '', phone: '341 555' })
+    expect(shelterValues({ ...draft, id: 'x', owner_id: 'y', status: 'approved' } as typeof draft)).toEqual({
+      name: 'Patitas', barrio: 'Fisherton', description: '', phone: '341 555',
+      contact_name: 'Marta', address: '', links: '@patitas', cuit: '',
+    })
   })
+})
+
+describe('saveShelterArgs', () => {
+  it('names the trimmed values as save_my_shelter expects', () => expect(saveShelterArgs({
+    name: ' Patitas ', barrio: '', description: '', phone: '341', contact_name: ' Marta', address: '', links: '', cuit: ' 20-1 ',
+  })).toEqual({
+    p_name: 'Patitas', p_barrio: '', p_description: '', p_phone: '341',
+    p_contact_name: 'Marta', p_address: '', p_links: '', p_cuit: '20-1',
+  }))
+})
+
+describe('shelterDraft', () => {
+  const shelter = { name: 'Patitas', barrio: 'Centro', description: 'Hola', phone: '341' }
+  it('joins the shelter and its private details', () => expect(shelterDraft(shelter, { contact_name: 'Marta', address: 'Calle 1', links: '', cuit: '' }))
+    .toEqual({ ...shelter, contact_name: 'Marta', address: 'Calle 1', links: '', cuit: '' }))
+  it('starts the details empty when there are none yet', () =>
+    expect(shelterDraft(shelter, null)).toEqual({ ...shelter, contact_name: '', address: '', links: '', cuit: '' }))
 })

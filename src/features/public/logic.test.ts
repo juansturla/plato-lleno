@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Feeding, PetWithShelter } from '../../lib/types'
-import { anyFeeder, byMeal, canEat, feedingSentence, feedingStep, isServing, money, petFacts, portionsToday, sheltersByMeal, statusLabel, timeAgo, visiblePets } from './logic'
+import { anyFeeder, reportError, byMeal, canEat, feedingSentence, feedingStep, isServing, money, petFacts, portionsToday, sheltersByMeal, statusLabel, timeAgo, visiblePets } from './logic'
 
 const pet = (p: Partial<PetWithShelter>): PetWithShelter => ({
   id: 'p', shelter_id: 's', name: 'Luna', species: 'dog', sex: 'female', age: '2 años', size: 'medium', status: 'available',
@@ -125,4 +125,10 @@ describe('anyFeeder', () => {
   it('ignores adopted pets, which no longer eat there', () =>
     expect(anyFeeder([{ ...withFeeder, status: 'adopted' }])).toBe(false))
   it('is false with no pets', () => expect(anyFeeder([])).toBe(false))
+})
+
+describe('reportError', () => {
+  it('needs a reason', () => expect(reportError('   ')).toMatch(/Contanos/))
+  it('limits it to what the database takes', () => expect(reportError('a'.repeat(501))).toMatch(/500/))
+  it('accepts a normal reason', () => expect(reportError(' Esta foto es de mi perro ')).toBeNull())
 })

@@ -28,20 +28,24 @@ npm run feeder:sim     # simulated feeder (the feeder is switched off for now)
 
 Before calling work done: `npm test && npm run test:db && npm run lint && npm run build` must all pass.
 
+Admins are rows in `private.admins`, added only by SQL (`insert into private.admins (user_id) select id from auth.users where email = '…'`). They confirm each session with an authenticator app. New shelters wait for an admin's approval; the seed adds their pets on a second run.
+
 To try the app locally without touching the real project, give Vite and the scripts the local URL and key from `supabase status` (`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`): values in the environment win over `.env.local`.
 
 ## Architecture
 
 ```
-supabase/migrations/   tables, rules (RLS + grants), actions (donate, decide_adoption, claim_feeding, complete_feeding)
+supabase/migrations/   tables, rules (RLS + grants), actions (save_my_shelter, decide_adoption, review_shelter, …); the feeder's are switched off
 src/lib/               supabase client, row types, session (useSession), useLive (load + Realtime), hash route
 src/features/public/   gallery, pet page, donate box, live feedings
 src/features/adopter/  both sign-ins, adoption form, my applications
 src/features/shelter/  shelter dashboard: profile, pets, adoption inbox, activity
-src/features/impact/   public totals page for the projector
+src/features/impact/   public totals page
+src/features/admin/    admin panel (#/admin): shelter review queue, reports, accounts, audit log, summary; MFA required
 firmware/feeder/       ESP32 sketch (servo + LCD); secrets.h is git-ignored
 scripts/               sample data, simulated feeder
 supabase/tests/database/  pgTAP tests of the database rules; _helpers.psql acts as users
+supabase/seed.sql      local only (db reset): admin@example.com / local-admin-password
 ```
 
 ## Conventions

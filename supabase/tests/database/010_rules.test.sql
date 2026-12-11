@@ -2,7 +2,7 @@
 -- The rules often block by changing zero rows without an error, so some checks look at the resulting state.
 begin;
 \ir _helpers.psql
-select plan(25);
+select plan(26);
 
 create temp table t (k text primary key, v uuid) on commit drop;
 grant all on t to anon, authenticated;
@@ -20,7 +20,8 @@ select tests.act_as(tests.owner_of(tests.id('s2')));
 update public.pets set name = 'Hackeado' where id = tests.id('pet');
 select throws_ok($$ insert into public.pets (shelter_id, name, species) values (tests.id('s1'), 'Intruso', 'dog') $$,
   '42501', null, 'shelter 2 cannot add a pet to shelter 1');
-update public.shelters set name = 'Hackeado' where id = tests.id('s1');
+select throws_ok($$ update public.shelters set name = 'Hackeado' where id = tests.id('s1') $$, '42501', null,
+  'shelters are edited only through save_my_shelter');
 reset role;
 select is((select name from public.pets where id = tests.id('pet')), 'Firulais', 'shelter 2 cannot edit a pet of shelter 1');
 select is((select name from public.shelters where id = tests.id('s1')), 'Uno', 'shelter 2 cannot edit shelter 1');
@@ -38,7 +39,7 @@ select throws_ok($$ update public.pets set name = 'Anónimo' where id = tests.id
 reset role;
 
 select tests.act_as(tests.id('adopter'));
-select throws_ok($$ insert into public.shelters (name) values ('Falso') $$, '42501', null, 'adopter cannot create a shelter');
+select throws_ok($$ select public.save_my_shelter('Falso', '', '', '341', 'Yo', '', '', '') $$, '42501', null, 'adopter cannot create a shelter');
 reset role;
 
 select tests.act_as(tests.owner_of(tests.id('s2')));

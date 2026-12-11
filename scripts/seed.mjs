@@ -51,8 +51,19 @@ const shelters = [
 try {
   for (const { email, pets, ...info } of shelters) {
     const { client, userId } = await signIn({ email, name: info.name, role: 'shelter' })
-    let shelter = must(await client.from('shelters').select('id').eq('owner_id', userId).maybeSingle(), 'find shelter')
-    if (!shelter) shelter = must(await client.from('shelters').insert(info).select('id').single(), 'create shelter')
+    let shelter = must(await client.from('shelters').select('id, status').eq('owner_id', userId).maybeSingle(), 'find shelter')
+    if (!shelter) {
+      const id = must(await client.rpc('save_my_shelter', {
+        p_name: info.name, p_barrio: info.barrio, p_description: info.description, p_phone: info.phone,
+        p_contact_name: 'Responsable de prueba', p_address: '', p_links: '', p_cuit: '',
+      }), 'create shelter')
+      shelter = { id, status: 'pending' }
+    }
+    // New shelters wait for an admin. Approve them in #/admin, then run this again for their pets.
+    if (shelter.status !== 'approved') {
+      console.log(`${info.name} (${email}): waiting for approval in #/admin; run the seed again afterwards for its pets`)
+      continue
+    }
 
     const existing = must(await client.from('pets').select('name').eq('shelter_id', shelter.id), 'list pets').map((p) => p.name)
     const missing = pets.filter((p) => !existing.includes(p.name))
