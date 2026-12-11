@@ -12,3 +12,6 @@ CLAUDE.local.md
 .superpowers/
 firmware/**/secrets.h
 firmware/**/build/
+
+# Edge Function secrets
+supabase/functions/.env

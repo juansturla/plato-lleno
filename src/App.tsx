@@ -4,6 +4,7 @@ import Gallery from './features/public/Gallery'
 import PetPage from './features/public/PetPage'
 import ShelterPage from './features/public/ShelterPage'
 import Login from './features/adopter/Login'
+import NewPassword from './features/adopter/NewPassword'
 import { useFinishOneClick } from './features/adopter/OneClick'
 import { useFinishMerge } from './features/adopter/useFinishMerge'
 import MyApplications from './features/adopter/MyApplications'
@@ -43,6 +44,7 @@ export default function App() {
         {route.page === 'me' && <MyApplications />}
         {route.page === 'shelter' && <ShelterDashboard />}
         {route.page === 'admin' && <AdminPage />}
+        {route.page === 'password' && <NewPassword />}
       </main>
       <Celebration route={route} />
       <footer className="mx-auto max-w-5xl px-4 pb-8 text-sm text-muted">

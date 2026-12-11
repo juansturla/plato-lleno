@@ -10,3 +10,7 @@ insert into auth.identities (provider_id, user_id, identity_data, provider, last
 values ('00000000-0000-0000-0000-0000000000ad', '00000000-0000-0000-0000-0000000000ad',
   '{"sub":"00000000-0000-0000-0000-0000000000ad","email":"admin@example.com"}', 'email', now(), now(), now());
 insert into private.admins (user_id) values ('00000000-0000-0000-0000-0000000000ad');
+
+-- Email notices: the cron job wakes the local Edge Function, which shares this secret (supabase/functions/.env).
+select vault.create_secret('http://supabase_kong_supabase-hackaton:8000/functions/v1/send-emails', 'send_emails_url');
+select vault.create_secret('local-send-emails-secret-0123456789abcdef', 'send_emails_secret');

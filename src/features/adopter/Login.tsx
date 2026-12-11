@@ -34,6 +34,7 @@ export default function Login({ role }: { role: Role }) {
   const [busy, setBusy] = useState(false)
   const [entered, setEntered] = useState(false) // signed in, waiting for the session
   const [confirmEmail, setConfirmEmail] = useState('')
+  const [forgot, setForgot] = useState(false)
   const [errors, setErrors] = useState<AuthErrors>({})
   const [error, setError] = useState('')
   const copy = COPY[role]
@@ -80,6 +81,8 @@ export default function Login({ role }: { role: Role }) {
   if (signedIn) return <AddProfile role={role} knownName={otherProfile?.name} />
   if (role === 'adopter') return <AdopterSignIn />
 
+  if (forgot) return <ForgotPassword onBack={() => setForgot(false)} />
+
   if (confirmEmail) {
     return (
       <section className="card mx-auto mt-4 max-w-md p-6 text-center" role="status">
@@ -123,9 +126,13 @@ export default function Login({ role }: { role: Role }) {
           <Field label="Correo" name="email" error={errors.email}>
             <input type="email" autoComplete="email" inputMode="email" autoCapitalize="none" required />
           </Field>
-          <Field label="Contraseña" name="password" error={errors.password} hint={isSignUp ? 'Al menos 6 caracteres.' : undefined}>
+          <Field label="Contraseña" name="password" error={errors.password} hint={isSignUp ? 'Al menos 8 caracteres.' : undefined}>
             <input type="password" autoComplete={isSignUp ? 'new-password' : 'current-password'} required />
           </Field>
+          {!isSignUp && (
+            <button type="button" className="-mt-2 cursor-pointer justify-self-start py-1 text-sm font-semibold text-leaf underline"
+              onClick={() => setForgot(true)}>¿Olvidaste tu contraseña?</button>
+          )}
           {error && <p role="alert" className="rounded-xl bg-alert/10 px-3 py-2 font-semibold text-alert">{error}</p>}
           <button className="btn w-full" disabled={working}>
             {working ? 'Un segundo…' : isSignUp ? 'Crear mi cuenta' : 'Ingresar'}
@@ -230,6 +237,51 @@ function AdopterSignIn() {
         {error && <p id="adopter-email-error" role="alert" className="rounded-xl bg-alert/10 px-3 py-2 font-semibold text-alert">{error}</p>}
         <button className="btn w-full" disabled={busy}>{busy ? 'Enviando…' : 'Mandame el enlace'}</button>
         <a className="text-center font-semibold text-leaf underline" href="#/">Ver animales para adoptar</a>
+      </form>
+    </section>
+  )
+}
+
+/** Sends a link to choose a new password. It says the same whether or not the account exists. */
+function ForgotPassword({ onBack }: { onBack: () => void }) {
+  const [sentTo, setSentTo] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  async function send(form: HTMLFormElement) {
+    const email = String(new FormData(form).get('email') ?? '').trim()
+    if (!/^\S+@\S+\.\S+$/.test(email)) { setError('Escribí un correo válido.'); return }
+    setBusy(true)
+    setError('')
+    // The link comes back with ?code=; supabase.ts then opens #/password.
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/` })
+    setBusy(false)
+    if (error) setError(authErrorMessage(error))
+    else setSentTo(email)
+  }
+
+  if (sentTo) return (
+    <section className="card mx-auto mt-4 max-w-md p-6 text-center" role="status">
+      <p className="text-5xl" aria-hidden="true">💌</p>
+      <h1 className="mt-3 text-2xl font-extrabold">Revisá tu correo</h1>
+      <p className="mt-2 text-muted">Si hay una cuenta con <strong className="break-all text-ink">{sentTo}</strong>, te llega un enlace para elegir una contraseña nueva. Dura una hora.</p>
+      <button className="btn btn-ghost mt-5 w-full" onClick={onBack}>Volver a ingresar</button>
+    </section>
+  )
+
+  return (
+    <section className="card mx-auto mt-4 max-w-md p-6">
+      <h1 className="text-2xl font-extrabold">¿Olvidaste tu contraseña?</h1>
+      <p className="mt-2 text-muted">Escribí el correo de tu cuenta y te mandamos un enlace para elegir una nueva.</p>
+      <form noValidate className="mt-5 grid gap-4" onSubmit={(e) => { e.preventDefault(); void send(e.currentTarget) }}>
+        <div>
+          <label className="label" htmlFor="forgot-email">Correo</label>
+          <input id="forgot-email" name="email" className="field" type="email" inputMode="email" autoComplete="email" autoCapitalize="none"
+            aria-invalid={error ? true : undefined} aria-describedby={error ? 'forgot-email-error' : undefined} />
+        </div>
+        {error && <p id="forgot-email-error" role="alert" className="rounded-xl bg-alert/10 px-3 py-2 font-semibold text-alert">{error}</p>}
+        <button className="btn w-full" disabled={busy}>{busy ? 'Enviando…' : 'Mandame el enlace'}</button>
+        <button type="button" className="cursor-pointer py-2 font-semibold text-leaf underline" onClick={onBack}>Volver</button>
       </form>
     </section>
   )

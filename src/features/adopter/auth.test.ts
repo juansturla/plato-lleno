@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { authErrorMessage, validateAuth } from './auth'
+import { authErrorMessage, newPasswordError, validateAuth } from './auth'
 
 describe('authErrorMessage', () => {
   it.each([
@@ -23,16 +23,24 @@ describe('authErrorMessage', () => {
 })
 
 describe('validateAuth', () => {
-  const ok = { name: 'Ana', email: 'ana@mail.com', password: 'secreta' }
+  const ok = { name: 'Ana', email: 'ana@mail.com', password: 'secreta1' }
   it('accepts good values', () => expect(validateAuth(ok, true)).toEqual({}))
   it('needs a name only to sign up', () => {
     expect(validateAuth({ ...ok, name: ' ' }, true)).toHaveProperty('name')
     expect(validateAuth({ ...ok, name: ' ' }, false)).toEqual({})
   })
   it('needs an email', () => expect(validateAuth({ ...ok, email: 'ana' }, false)).toHaveProperty('email'))
-  it('needs 6 characters to sign up, any to sign in', () => {
-    expect(validateAuth({ ...ok, password: '12345' }, true)).toHaveProperty('password')
-    expect(validateAuth({ ...ok, password: '12345' }, false)).toEqual({})
+  it('needs 8 characters to sign up, any to sign in', () => {
+    expect(validateAuth({ ...ok, password: '1234567' }, true)).toHaveProperty('password')
+    expect(validateAuth({ ...ok, password: '1234567' }, false)).toEqual({})
     expect(validateAuth({ ...ok, password: '' }, false)).toHaveProperty('password')
+  })
+})
+
+describe('newPasswordError', () => {
+  it('needs 8 characters', () => {
+    expect(newPasswordError('')).toBe('Escribí tu nueva contraseña.')
+    expect(newPasswordError('1234567')).toBe('Usá al menos 8 caracteres.')
+    expect(newPasswordError('12345678')).toBe('')
   })
 })

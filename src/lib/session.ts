@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { byRole, type Profiles } from './profiles'
 import type { Profile, Role } from './types'
-import { supabase } from './supabase'
+import { authLinkDone, supabase } from './supabase'
 
 /** none: not an admin. needs_mfa: an admin who hasn't confirmed with their authenticator app in this session. */
 export type AdminStatus = 'none' | 'needs_mfa' | 'ok'
@@ -26,6 +26,8 @@ export function useLoadSession(): Session {
   const [userId, setUserId] = useState<string | null | undefined>(undefined)
   const [account, setAccount] = useState({ anonymous: false, email: null as string | null })
   const [loaded, setLoaded] = useState<{ userId: string; profiles: Profiles; admin: AdminStatus }>()
+  const [linkDone, setLinkDone] = useState(false)
+  useEffect(() => { void authLinkDone.then(() => setLinkDone(true)) }, [])
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((_event, s) => {
@@ -50,7 +52,7 @@ export function useLoadSession(): Session {
 
   const mine = userId && loaded?.userId === userId ? loaded : null
   return {
-    loading: userId === undefined || (!!userId && !mine), signedIn: !!userId, ...account,
+    loading: !linkDone || userId === undefined || (!!userId && !mine), signedIn: !!userId, ...account,
     profiles: mine?.profiles ?? NONE, admin: mine?.admin ?? 'none', reload,
   }
 }
