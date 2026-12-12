@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { STREAMS_OPEN } from '../../lib/flags'
 import { useSession } from '../../lib/session'
 import { supabase } from '../../lib/supabase'
 import type { Donation, Pet, Profile, Shelter, ShelterDetails } from '../../lib/types'
@@ -9,7 +10,9 @@ import Inbox, { type InboxRequest } from './Inbox'
 import Pets from './Pets'
 import ShelterForm from './ShelterForm'
 import { shelterDraft } from './forms'
+import { twitchResultFrom } from '../public/stream'
 import Review from './Review'
+import Twitch from './Twitch'
 import { pendingCount } from './requests'
 import { friendlyError } from './text'
 import { ErrorNote } from './ui'
@@ -40,7 +43,7 @@ export default function ShelterDashboard() {
 }
 
 /** Every column but owner_id, which nobody can read. */
-const SHELTER_COLUMNS = 'id, name, barrio, description, phone, created_at, status, review_note, has_feeder, accepts_donations'
+const SHELTER_COLUMNS = 'id, name, barrio, description, phone, created_at, status, review_note, has_feeder, accepts_donations, twitch_login, live_since'
 
 export type MyShelterRow = Shelter & { shelter_details: Omit<ShelterDetails, 'shelter_id'> | null }
 
@@ -81,8 +84,8 @@ type Tab = 'pets' | 'requests' | 'activity'
 
 function Dashboard({ shelter, reloadShelter }: { shelter: MyShelterRow; reloadShelter: () => Promise<void> }) {
   const { data, error, reload } = useLive(`dashboard:${shelter.id}`, ['pets', 'adoption_requests', 'donations', 'feedings'], () => loadAll(shelter.id))
-  // Back from connecting Mercado Pago: show how it went, in Actividad.
-  const [tab, setTab] = useState<Tab>(() => mpResultFrom(window.location.hash) ? 'activity' : 'pets')
+  // Back from connecting Mercado Pago or Twitch: show how it went, in Actividad.
+  const [tab, setTab] = useState<Tab>(() => mpResultFrom(window.location.hash) || twitchResultFrom(window.location.hash) ? 'activity' : 'pets')
   const [editing, setEditing] = useState(false)
 
   if (editing) return (
@@ -124,7 +127,12 @@ function Dashboard({ shelter, reloadShelter }: { shelter: MyShelterRow; reloadSh
           {/* Hidden, not removed: a half-typed pet survives a look at another tab. */}
           <div hidden={tab !== 'pets'}><Pets shelterId={shelter.id} pets={data.pets} reload={reload} /></div>
           {tab === 'requests' && <Inbox requests={data.requests} reload={reload} />}
-          {tab === 'activity' && <Activity donations={data.donations} feedings={data.feedings} payments={data.payments} hasFeeder={shelter.has_feeder} reload={reload} />}
+          {tab === 'activity' && (
+            <div className="space-y-4">
+              <Activity donations={data.donations} feedings={data.feedings} payments={data.payments} hasFeeder={shelter.has_feeder} reload={reload} />
+              {STREAMS_OPEN && <Twitch login={shelter.twitch_login} live={shelter.live_since !== null} reload={reloadShelter} />}
+            </div>
+          )}
         </>
       )}
       <MyData canDelete={false} />

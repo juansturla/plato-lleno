@@ -50,7 +50,9 @@ export function Privacy() {
       </p>
       <p>
         Usamos estos servicios para que el sitio funcione: Supabase guarda la base de datos y las cuentas, un servicio de correo manda los avisos
-        y Mercado Pago cobra las donaciones, con su propia política de privacidad. Sus servidores pueden estar fuera de Argentina.
+        y Mercado Pago cobra las donaciones, con su propia política de privacidad. Si un refugio transmite en Twitch y tocás
+        «Ver acá», el video se carga desde Twitch, que recibe tu dirección IP y puede usar sus cookies; antes de tocarlo, Twitch no recibe nada.
+        Si un refugio conecta su canal, guardamos solo el nombre y el número del canal. Sus servidores pueden estar fuera de Argentina.
         Al usar el sitio, aceptás que tus datos se guarden ahí.
       </p>
 

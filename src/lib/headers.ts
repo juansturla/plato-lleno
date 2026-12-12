@@ -15,6 +15,8 @@ export function securityHeaders(supabaseUrl: string, { https = true } = {}): Hea
     `img-src 'self' data: blob: ${api}`,
     "font-src 'self'",
     `connect-src 'self' ${api} ${socket}`,
+    // A shelter's Twitch stream, loaded only when a visitor asks for it.
+    'frame-src https://player.twitch.tv',
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'",

@@ -3,7 +3,8 @@ create schema tests;
 
 -- Each test starts from empty tables, whatever the local database holds. The rollback brings it all back.
 truncate public.shelters, public.shelter_details, public.pets, public.adoption_requests, public.donations,
-  public.feedings, public.devices, public.reports, public.admin_actions, private.outbox, public.shelter_payments, private.mp_states cascade;
+  public.feedings, public.devices, public.reports, public.admin_actions, private.outbox, public.shelter_payments, private.mp_states,
+  private.twitch_accounts, private.twitch_states cascade;
 
 -- Act as someone with tests.act_as(...) and go back to the test runner with `reset role`.
 

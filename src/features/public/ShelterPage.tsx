@@ -8,6 +8,7 @@ import { byMeal, isServing, money, portionsToday, visiblePets } from './logic'
 import { LoadError, PetCard } from './parts'
 import Report from './Report'
 import GiveBox from './GiveBox'
+import LiveStream from './LiveStream'
 import { DONATIONS_OPEN } from '../../lib/flags'
 import { useNow } from './useNow'
 
@@ -15,7 +16,7 @@ async function loadShelter(id: string) {
   // A day back is enough to count today's portions.
   const since = new Date(Date.now() - 86_400_000).toISOString()
   const [shelter, pets, feedings, stats] = await Promise.all([
-    supabase.from('shelters').select('id, name, barrio, description, phone, has_feeder, accepts_donations').eq('id', id).maybeSingle(),
+    supabase.from('shelters').select('id, name, barrio, description, phone, has_feeder, accepts_donations, twitch_login, live_since').eq('id', id).maybeSingle(),
     supabase.from('pets').select('*, shelters(id, name, barrio, phone, has_feeder)').eq('shelter_id', id),
     supabase.from('feedings').select('*, pets!inner(shelter_id)').eq('pets.shelter_id', id)
       .gte('created_at', since).order('created_at', { ascending: false }),
@@ -35,7 +36,7 @@ async function loadShelter(id: string) {
 }
 
 export default function ShelterPage({ id }: { id: string }) {
-  const { data, error, reload } = useLive(`refugio:${id}`, ['pets', 'feedings'], () => loadShelter(id))
+  const { data, error, reload } = useLive(`refugio:${id}`, ['pets', 'feedings', { table: 'shelters', filter: `id=eq.${id}` }], () => loadShelter(id))
   const now = useNow(data?.loadedAt)
   useEffect(() => { window.scrollTo(0, 0) }, [])
 
@@ -114,6 +115,9 @@ export default function ShelterPage({ id }: { id: string }) {
         )}
       </header>
 
+      {shelter.twitch_login && (
+        <div className="mt-6 max-w-2xl"><LiveStream shelter={shelter.name} login={shelter.twitch_login} live={shelter.live_since !== null} /></div>
+      )}
       {DONATIONS_OPEN && shelter.accepts_donations && <div className="mt-6 max-w-xl"><GiveBox shelter={shelter} /></div>}
       {pets.length === 0 && (
         <div className="card mt-6 p-8 text-center">

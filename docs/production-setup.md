@@ -53,6 +53,23 @@ Donations go straight to each shelter's Mercado Pago account (marketplace checko
 7. If a shelter removes the site's access in Mercado Pago, or its tokens can't be renewed, the site stops offering donations for it and emails it to reconnect (`shelter_payments.broken_at`). A shelter that disconnects from the dashboard should also remove the site's access in its Mercado Pago account; Mercado Pago may still notify payments made before, which are then ignored.
 8. Ask an accountant how the platform fee is invoiced and taxed (and whether shelters need anything to receive donations) before turning it on.
 
+## Live streams (Twitch)
+
+Shelters connect their Twitch channel by signing in with Twitch (no permissions asked); Twitch then tells the site when the channel goes live or offline (EventSub webhooks).
+
+1. Register the platform's application in the Twitch developer console: note the client id and client secret.
+   - OAuth redirect URL: `https://<ref>.supabase.co/functions/v1/twitch-connect`.
+2. Deploy the functions: `supabase functions deploy twitch-connect twitch-webhook` (`config.toml` turns off JWT checks for them: the shared secret and Twitch's signature protect them).
+3. Their secrets (`supabase secrets set`):
+   - `TWITCH_SECRET`: a random value of 32 or more characters;
+   - `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`;
+   - `TWITCH_EVENTSUB_SECRET`: a random value of 10 to 100 characters, which Twitch uses to sign its webhooks.
+   Leave `TWITCH_API_URL`, `TWITCH_AUTH_URL` and `TWITCH_ID_URL` unset: they default to the real Twitch.
+4. Vault secret, by SQL: `select vault.create_secret('<the same TWITCH_SECRET>', 'twitch_secret');`
+5. Build the site with `VITE_STREAMS_OPEN=true`. Until then shelters see no Twitch card.
+6. Check on the real domain (Twitch's player needs HTTPS and names the domain as `parent`): connect a test channel, go live, and see the shelter page update. Phones narrower than Twitch's 400 px minimum player get a link to Twitch instead.
+7. Disconnecting doesn't delete the channel's EventSub subscriptions; their notices are ignored. Delete them from the Twitch API if they pile up.
+
 ## Legal (Ley 25.326)
 
 - Set `VITE_CONTACT_EMAIL` in the site's build environment: the privacy policy and terms show it. Until then they show "[correo de contacto, a completar]".

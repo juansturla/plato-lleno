@@ -26,6 +26,7 @@ npm run seed           # sample data
 npm run feeder:sim     # simulated feeder (the feeder is switched off for now)
 npm run mp:mock        # fake Mercado Pago on 127.0.0.1:54399, for local donations
 npm run headers        # security headers (CSP) for the host, as a _headers file
+npm run twitch:mock    # fake Twitch on 127.0.0.1:54398, for local live streams
 ```
 
 Before calling work done: `npm test && npm run test:db && npm run lint && npm run build` must all pass.
@@ -39,6 +40,8 @@ Shelters' `owner_id` is private (column grants): find your own shelter with `rpc
 Email: triggers put notices (new application, decision, shelter review) in `private.outbox`; a cron job wakes the Edge Function `send-emails` every minute, which sends through Resend (`RESEND_API_KEY`, `EMAIL_FROM`) or, locally, Mailpit (http://127.0.0.1:54324). Locally: `cp supabase/functions/.env.example supabase/functions/.env` before `supabase start`; `seed.sql` adds the matching Vault secrets. Auth emails use the Spanish templates in `supabase/templates/`, whose links carry `?token_hash=` (verified in `src/lib/supabase.ts`), so they work in any browser. A template or config change needs `supabase stop && supabase start`.
 
 Payments: shelters connect their Mercado Pago account (`mp-connect`, OAuth; tokens in Vault) and choose an optional fee for the site (`set_my_fee`, suggested from `fee_tiers`). Donations go to the shelter, never to one pet, for `food` or `general` needs. `create-donation` makes a checkout preference; `mp-webhook` checks the signature and updates `donations.status`; `mp-refresh` renews tokens daily. A connection Mercado Pago stops accepting is marked broken (`pay_mark_broken`: donations stop, the shelter gets an email and a reconnect button); shelters can also disconnect (`disconnect_my_mp`). The fake's `POST /test/revoke/<user id>` simulates a revoked access. The Edge Functions reach the database only through `pay_*` functions gated by the `payments_secret` Vault secret. Locally run `npm run mp:mock` and start Vite with `VITE_DONATIONS_OPEN=true`. Only approved donations count in totals.
+
+Live streams: shelters connect Twitch by signing in (`twitch-connect`, no scopes) and `twitch-webhook` sets `shelters.live_since` from EventSub, through `stream_*` functions gated by the `twitch_secret` Vault secret. The shelter page shows the player only after a tap and only when there's room for Twitch's 400 px minimum; phones get a link. Locally run `npm run twitch:mock` and start Vite with `VITE_STREAMS_OPEN=true`; the fake's `POST /test/live/<id>` and `/test/offline/<id>` switch a channel.
 
 The gallery pages through pets in the database (`list_rank`, `PAGE_SIZE`) and listens live only to the rows on screen (`liveFilter`). The font is served from `public/fonts/`: the site loads nothing from other hosts, and the CSP in `src/lib/headers.ts` keeps it that way.
 

@@ -18,3 +18,5 @@ select vault.create_secret('local-send-emails-secret-0123456789abcdef', 'send_em
 -- Payments: the functions share this secret (supabase/functions/.env); the cron job wakes mp-refresh.
 select vault.create_secret('local-payments-secret-0123456789abcdef', 'payments_secret');
 select vault.create_secret('http://supabase_kong_supabase-hackaton:8000/functions/v1/mp-refresh', 'mp_refresh_url');
+-- Live streams: the Twitch functions share this secret (supabase/functions/.env).
+select vault.create_secret('local-twitch-secret-0123456789abcdef0123', 'twitch_secret');

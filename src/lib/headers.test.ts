@@ -11,6 +11,9 @@ describe('securityHeaders', () => {
     expect(csp).toContain('connect-src \'self\' https://abc.supabase.co wss://abc.supabase.co')
     expect(csp).toContain("img-src 'self' data: blob: https://abc.supabase.co")
   })
+  it('frames only Twitch’s player, for shelters’ live streams', () => {
+    expect(csp).toContain('frame-src https://player.twitch.tv')
+  })
   it('cannot be framed and sends no referrer elsewhere', () => {
     expect(csp).toContain("frame-ancestors 'none'")
     expect(h['X-Frame-Options']).toBe('DENY')

@@ -14,7 +14,8 @@
     "seed": "node --env-file=.env.local scripts/seed.mjs",
     "feeder:sim": "node --env-file=.env.local scripts/feeder-sim.mjs",
     "mp:mock": "node scripts/mp-mock.mjs",
-    "headers": "node scripts/headers.mjs"
+    "headers": "node scripts/headers.mjs",
+    "twitch:mock": "node scripts/twitch-mock.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",

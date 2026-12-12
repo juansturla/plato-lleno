@@ -14,7 +14,7 @@ import { useNow } from './useNow'
 
 async function loadPet(id: string) {
   const [pet, feedings] = await Promise.all([
-    supabase.from('pets').select('*, shelters(id, name, barrio, phone, description, has_feeder, accepts_donations)').eq('id', id).maybeSingle(),
+    supabase.from('pets').select('*, shelters(id, name, barrio, phone, description, has_feeder, accepts_donations, twitch_login, live_since)').eq('id', id).maybeSingle(),
     supabase.from('feedings').select('*').eq('pet_id', id).order('created_at', { ascending: false }).limit(50),
   ])
   // 22P02: the id in the link is not a uuid, so there is no such pet.
@@ -25,7 +25,7 @@ async function loadPet(id: string) {
 }
 
 export default function PetPage({ id }: { id: string }) {
-  const { data, error, reload } = useLive(`pet:${id}`, ['pets', 'feedings'], () => loadPet(id))
+  const { data, error, reload } = useLive(`pet:${id}`, ['pets', 'feedings', 'shelters'], () => loadPet(id))
   const now = useNow(data?.loadedAt)
   useEffect(() => { window.scrollTo(0, 0) }, [])
 
@@ -90,6 +90,12 @@ export default function PetPage({ id }: { id: string }) {
               {[shelter.barrio, 'Rosario'].filter(Boolean).join(', ')}
               {shelter.phone && <> · <a className="font-semibold text-leaf underline" href={`tel:${shelter.phone.replace(/[^\d+]/g, '')}`}>{shelter.phone}</a></>}
             </p>
+            {shelter.twitch_login && shelter.live_since && (
+              <a className="mt-2 inline-flex min-h-11 items-center gap-2 font-semibold text-leaf underline" href={`#/refugio/${shelter.id}`}>
+                <span className="pl-live size-2.5 rounded-full bg-alert" aria-hidden="true" />
+                {shelter.name} está en vivo: miralo
+              </a>
+            )}
           </section>
           <Report type="pet" id={pet.id} what="esta publicación" />
           {feedings.length > 0 && (

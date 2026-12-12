@@ -6,6 +6,8 @@ export type Shelter = {
   id: string; name: string; barrio: string; description: string; phone: string; created_at: string; has_feeder: boolean
   /** It connected Mercado Pago. */
   accepts_donations: boolean
+  /** Its Twitch channel, proven by signing in with Twitch, and since when it is live (null: offline). */
+  twitch_login: string | null; live_since: string | null
   /** Only an admin changes these. review_note explains a rejection or suspension. */
   status: ShelterStatus; review_note: string | null
 }
@@ -20,7 +22,7 @@ export type Pet = {
   photo_url: string | null; daily_portions: number; created_at: string; archived_at: string | null
 }
 /** `has_feeder` is kept by the database (a device is registered). Select shelter columns by name: owner_id is private. */
-export type PetWithShelter = Pet & { shelters: Pick<Shelter, 'id' | 'name' | 'barrio' | 'phone' | 'has_feeder'> & Partial<Pick<Shelter, 'accepts_donations'>> }
+export type PetWithShelter = Pet & { shelters: Pick<Shelter, 'id' | 'name' | 'barrio' | 'phone' | 'has_feeder'> & Partial<Pick<Shelter, 'accepts_donations' | 'twitch_login' | 'live_since'>> }
 export type FeedingStatus = 'pending' | 'dispensing' | 'done' | 'failed'
 export type Feeding = { id: string; pet_id: string; donor_name: string; source: 'donation' | 'schedule' | 'twitch'; status: FeedingStatus; created_at: string; done_at: string | null }
 export type Donation = {

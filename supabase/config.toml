@@ -461,3 +461,9 @@ verify_jwt = false
 
 [functions.mp-refresh]
 verify_jwt = false
+
+[functions.twitch-connect]
+verify_jwt = false
+
+[functions.twitch-webhook]
+verify_jwt = false
