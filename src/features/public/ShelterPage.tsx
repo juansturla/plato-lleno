@@ -7,13 +7,15 @@ import type { ImpactRow } from '../impact/impact'
 import { byMeal, isServing, money, portionsToday, visiblePets } from './logic'
 import { LoadError, PetCard } from './parts'
 import Report from './Report'
+import GiveBox from './GiveBox'
+import { DONATIONS_OPEN } from '../../lib/flags'
 import { useNow } from './useNow'
 
 async function loadShelter(id: string) {
   // A day back is enough to count today's portions.
   const since = new Date(Date.now() - 86_400_000).toISOString()
   const [shelter, pets, feedings, stats] = await Promise.all([
-    supabase.from('shelters').select('id, name, barrio, description, phone, has_feeder').eq('id', id).maybeSingle(),
+    supabase.from('shelters').select('id, name, barrio, description, phone, has_feeder, accepts_donations').eq('id', id).maybeSingle(),
     supabase.from('pets').select('*, shelters(id, name, barrio, phone, has_feeder)').eq('shelter_id', id),
     supabase.from('feedings').select('*, pets!inner(shelter_id)').eq('pets.shelter_id', id)
       .gte('created_at', since).order('created_at', { ascending: false }),
@@ -112,6 +114,7 @@ export default function ShelterPage({ id }: { id: string }) {
         )}
       </header>
 
+      {DONATIONS_OPEN && shelter.accepts_donations && <div className="mt-6 max-w-xl"><GiveBox shelter={shelter} /></div>}
       {pets.length === 0 && (
         <div className="card mt-6 p-8 text-center">
           <h2 className="text-xl font-semibold">Este refugio todavía no cargó mascotas</h2>

@@ -448,3 +448,16 @@ enabled = true
 # Called by the database's cron job with a shared secret, not by signed-in users.
 [functions.send-emails]
 verify_jwt = false
+
+# Payments: Mercado Pago and browsers call these without a Supabase session.
+[functions.mp-connect]
+verify_jwt = false
+
+[functions.create-donation]
+verify_jwt = false
+
+[functions.mp-webhook]
+verify_jwt = false
+
+[functions.mp-refresh]
+verify_jwt = false

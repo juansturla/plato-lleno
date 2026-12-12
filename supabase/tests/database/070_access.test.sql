@@ -1,7 +1,7 @@
 -- Nobody reads who owns a shelter; helper checks are out of the API; shelters manage only their own photos.
 begin;
 \ir _helpers.psql
-select plan(14);
+select plan(15);
 
 create temp table t (k text primary key, v uuid) on commit drop;
 grant all on t to anon, authenticated;
@@ -40,6 +40,10 @@ select is((select count(*)::int from public.shelters where has_feeder), 0, 'remo
 
 select ok(not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and p.proname in ('has_role', 'owns_pet', 'owns_shelter')), 'the helper checks are not callable through the API');
+
+select is((select string_agg(table_name || ' ' || grantee || ' ' || privilege_type, ', ') from information_schema.role_table_grants
+  where table_schema = 'public' and grantee in ('anon', 'authenticated') and privilege_type in ('INSERT', 'UPDATE', 'DELETE', 'TRUNCATE')),
+  null, 'no table can be written, emptied or deleted wholesale through the API: writes go through column grants and functions');
 
 -- ---------- Photos ----------
 -- The Storage API deletes with this set; plain SQL may not, unless asked to.

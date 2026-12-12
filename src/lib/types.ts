@@ -4,6 +4,8 @@ export type Profile = { id: string; role: Role; name: string }
 export type ShelterStatus = 'pending' | 'approved' | 'rejected' | 'suspended'
 export type Shelter = {
   id: string; name: string; barrio: string; description: string; phone: string; created_at: string; has_feeder: boolean
+  /** It connected Mercado Pago. */
+  accepts_donations: boolean
   /** Only an admin changes these. review_note explains a rejection or suspension. */
   status: ShelterStatus; review_note: string | null
 }
@@ -18,10 +20,14 @@ export type Pet = {
   photo_url: string | null; daily_portions: number; created_at: string; archived_at: string | null
 }
 /** `has_feeder` is kept by the database (a device is registered). Select shelter columns by name: owner_id is private. */
-export type PetWithShelter = Pet & { shelters: Pick<Shelter, 'id' | 'name' | 'barrio' | 'phone' | 'has_feeder'> }
+export type PetWithShelter = Pet & { shelters: Pick<Shelter, 'id' | 'name' | 'barrio' | 'phone' | 'has_feeder'> & Partial<Pick<Shelter, 'accepts_donations'>> }
 export type FeedingStatus = 'pending' | 'dispensing' | 'done' | 'failed'
 export type Feeding = { id: string; pet_id: string; donor_name: string; source: 'donation' | 'schedule' | 'twitch'; status: FeedingStatus; created_at: string; done_at: string | null }
-export type Donation = { id: string; pet_id: string; shelter_id: string; donor_name: string; amount: number; outcome: 'feeding' | 'fund'; created_at: string }
+export type Donation = {
+  id: string; pet_id: string | null; shelter_id: string; donor_name: string; amount: number; outcome: 'feeding' | 'fund'; created_at: string
+  /** Only `approved` counts: the others wait for, or undo, the payment. */
+  status: 'pending' | 'approved' | 'failed' | 'refunded' | 'charged_back'; purpose: 'food' | 'treatment'; fee_amount: number
+}
 export type RequestStatus = 'pending' | 'accepted' | 'rejected' | 'withdrawn'
 export type AdoptionRequest = {
   id: string; pet_id: string; applicant_id: string; applicant_name: string; phone: string

@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react'
 import { useSession } from '../../lib/session'
 import { supabase } from '../../lib/supabase'
-import type { Donation, Pet, Profile, Shelter, ShelterDetails } from '../../lib/types'
+import type { Pet, Profile, Shelter, ShelterDetails } from '../../lib/types'
 import { useLive } from '../../lib/useLive'
 import Activity, { type PetDonation, type PetFeeding } from './Activity'
+import { mpResultFrom, type MyPayments } from './payments'
 import Inbox, { type InboxRequest } from './Inbox'
 import Pets from './Pets'
 import ShelterForm from './ShelterForm'
 import { shelterDraft } from './forms'
 import Review from './Review'
-import { fundTotal, pendingCount } from './requests'
+import { pendingCount } from './requests'
 import { friendlyError } from './text'
 import { ErrorNote } from './ui'
 import MyData from '../legal/MyData'
@@ -39,7 +40,7 @@ export default function ShelterDashboard() {
 }
 
 /** Every column but owner_id, which nobody can read. */
-const SHELTER_COLUMNS = 'id, name, barrio, description, phone, created_at, status, review_note, has_feeder'
+const SHELTER_COLUMNS = 'id, name, barrio, description, phone, created_at, status, review_note, has_feeder, accepts_donations'
 
 export type MyShelterRow = Shelter & { shelter_details: Omit<ShelterDetails, 'shelter_id'> | null }
 
@@ -66,14 +67,13 @@ async function loadAll(shelterId: string) {
     supabase.from('adoption_requests').select('*, pets!inner(id, name, photo_url, status)').eq('pets.shelter_id', shelterId).order('created_at', { ascending: false }),
     supabase.from('donations').select('*, pets(name)').eq('shelter_id', shelterId).order('created_at', { ascending: false }).limit(15),
     supabase.from('feedings').select('*, pets!inner(name, shelter_id)').eq('pets.shelter_id', shelterId).order('created_at', { ascending: false }).limit(15),
-    // ponytail: added up here, so it stops at the API's 1000 rows; add a database function past that.
-    supabase.from('donations').select('outcome, amount').eq('shelter_id', shelterId).eq('outcome', 'fund'),
+    supabase.rpc('my_payments'),
   ])
   for (const { error } of [pets, requests, donations, feedings, fund]) if (error) throw error
   return {
     pets: pets.data as Pet[], requests: requests.data as InboxRequest[],
     donations: donations.data as PetDonation[], feedings: feedings.data as PetFeeding[],
-    fund: fundTotal(fund.data as Pick<Donation, 'outcome' | 'amount'>[]),
+    payments: fund.data as MyPayments,
   }
 }
 
@@ -81,7 +81,8 @@ type Tab = 'pets' | 'requests' | 'activity'
 
 function Dashboard({ shelter, reloadShelter }: { shelter: MyShelterRow; reloadShelter: () => Promise<void> }) {
   const { data, error, reload } = useLive(`dashboard:${shelter.id}`, ['pets', 'adoption_requests', 'donations', 'feedings'], () => loadAll(shelter.id))
-  const [tab, setTab] = useState<Tab>('pets')
+  // Back from connecting Mercado Pago: show how it went, in Actividad.
+  const [tab, setTab] = useState<Tab>(() => mpResultFrom(window.location.hash) ? 'activity' : 'pets')
   const [editing, setEditing] = useState(false)
 
   if (editing) return (
@@ -123,7 +124,7 @@ function Dashboard({ shelter, reloadShelter }: { shelter: MyShelterRow; reloadSh
           {/* Hidden, not removed: a half-typed pet survives a look at another tab. */}
           <div hidden={tab !== 'pets'}><Pets shelterId={shelter.id} pets={data.pets} reload={reload} /></div>
           {tab === 'requests' && <Inbox requests={data.requests} reload={reload} />}
-          {tab === 'activity' && <Activity donations={data.donations} feedings={data.feedings} fund={data.fund} />}
+          {tab === 'activity' && <Activity donations={data.donations} feedings={data.feedings} payments={data.payments} hasFeeder={shelter.has_feeder} reload={reload} />}
         </>
       )}
       <MyData canDelete={false} />

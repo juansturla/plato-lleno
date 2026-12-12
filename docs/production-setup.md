@@ -32,6 +32,26 @@ Set in the dashboard or with `supabase config push` (which also pushes the email
    - `select vault.create_secret('<the same NOTIFY_SECRET>', 'send_emails_secret');`
 5. Check: apply for a pet as a visitor; the shelter's email gets the notice within a minute. `private.outbox` shows `sent_at`, or `last_error` when sending failed.
 
+## Payments (Mercado Pago)
+
+Donations go straight to each shelter's Mercado Pago account (marketplace checkout). The platform fee is the shelter's choice, 0 to 10%, and Mercado Pago takes it out of each payment; the dashboard suggests one from what the shelter received in the last 30 days (`fee_tiers`).
+
+1. Create the platform's application at Mercado Pago Developers, as a marketplace: note the client id and client secret.
+   - Redirect URI: `https://<ref>.supabase.co/functions/v1/mp-connect`.
+   - Webhook (Notificaciones, topic "Pagos"): `https://<ref>.supabase.co/functions/v1/mp-webhook`; note its signing secret.
+2. Deploy the functions: `supabase functions deploy mp-connect create-donation mp-webhook mp-refresh` (`config.toml` turns off JWT checks for them: the shared secret and the webhook signature protect them).
+3. Their secrets (`supabase secrets set`):
+   - `PAYMENTS_SECRET`: a random value of 32 or more characters;
+   - `MP_CLIENT_ID`, `MP_CLIENT_SECRET`, `MP_WEBHOOK_SECRET`;
+   - `FUNCTIONS_URL`: `https://<ref>.supabase.co/functions/v1`;
+   - `SITE_URL` (already set for email). Leave `MP_API_URL` and `MP_AUTH_URL` unset: they default to the real Mercado Pago.
+4. Vault secrets, by SQL, so the daily cron job can refresh shelters' tokens:
+   - `select vault.create_secret('<the same PAYMENTS_SECRET>', 'payments_secret');`
+   - `select vault.create_secret('https://<ref>.supabase.co/functions/v1/mp-refresh', 'mp_refresh_url');`
+5. Build the site with `VITE_DONATIONS_OPEN=true`. Until then pets show no donate box.
+6. Check with Mercado Pago's test users first: connect a test shelter, donate with a test card, see the donation approved in the dashboard, then refund it from Mercado Pago and see it marked refunded.
+7. Ask an accountant how the platform fee is invoiced and taxed (and whether shelters need anything to receive donations) before turning it on.
+
 ## Legal (Ley 25.326)
 
 - Set `VITE_CONTACT_EMAIL` in the site's build environment: the privacy policy and terms show it. Until then they show "[correo de contacto, a completar]".

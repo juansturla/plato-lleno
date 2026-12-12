@@ -6,6 +6,7 @@ import ShelterPage from './features/public/ShelterPage'
 import Login from './features/adopter/Login'
 import NewPassword from './features/adopter/NewPassword'
 import { Privacy, Terms } from './features/legal/LegalPages'
+import Thanks from './features/public/Thanks'
 import { useFinishOneClick } from './features/adopter/OneClick'
 import { useFinishMerge } from './features/adopter/useFinishMerge'
 import MyApplications from './features/adopter/MyApplications'
@@ -48,6 +49,7 @@ export default function App() {
         {route.page === 'password' && <NewPassword />}
         {route.page === 'privacidad' && <Privacy />}
         {route.page === 'terminos' && <Terms />}
+        {route.page === 'gracias' && <Thanks />}
       </main>
       <Celebration route={route} />
       <footer className="mx-auto max-w-5xl px-4 pb-8 text-sm text-muted">

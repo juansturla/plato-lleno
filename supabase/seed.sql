@@ -14,3 +14,7 @@ insert into private.admins (user_id) values ('00000000-0000-0000-0000-0000000000
 -- Email notices: the cron job wakes the local Edge Function, which shares this secret (supabase/functions/.env).
 select vault.create_secret('http://supabase_kong_supabase-hackaton:8000/functions/v1/send-emails', 'send_emails_url');
 select vault.create_secret('local-send-emails-secret-0123456789abcdef', 'send_emails_secret');
+
+-- Payments: the functions share this secret (supabase/functions/.env); the cron job wakes mp-refresh.
+select vault.create_secret('local-payments-secret-0123456789abcdef', 'payments_secret');
+select vault.create_secret('http://supabase_kong_supabase-hackaton:8000/functions/v1/mp-refresh', 'mp_refresh_url');
