@@ -59,6 +59,13 @@ export function render(kind: string, data: Data, site: string): Mail {
         text: `${shelter} ${data.again ? 'hizo los cambios y lo mandó de nuevo' : 'se sumó y espera tu revisión'}.\n\nRevisalo en ${base}/#/admin`,
       }
       break
+    case 'mp_disconnected':
+      mail = {
+        subject: 'Reconectá Mercado Pago para seguir recibiendo donaciones',
+        text: `La conexión de ${shelter} con Mercado Pago dejó de funcionar (quizás se quitó el permiso desde Mercado Pago), `
+          + `así que tu página ya no ofrece donar.\n\nVolvé a conectarla desde tu panel: ${base}/#/shelter`,
+      }
+      break
     default:
       throw new Error(`unknown notice: ${kind}`)
   }

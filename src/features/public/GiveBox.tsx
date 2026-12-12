@@ -1,12 +1,14 @@
 import { useState, type FormEvent } from 'react'
 import { supabase } from '../../lib/supabase'
 import { ars } from '../shelter/text'
+import { PURPOSE, type Purpose } from '../shelter/payments'
 import { donationAmount, giveError, PRESETS } from './give'
 
-type Purpose = 'food' | 'treatment'
-
-/** Donate through Mercado Pago: the money goes straight to the shelter's account. Leaves the site to pay. */
-export default function GiveBox({ shelter, pet }: { shelter: { id: string; name: string }; pet?: { id: string; name: string } }) {
+/**
+ * Donate to a shelter through Mercado Pago: the money goes straight to the shelter's account, for its food or for
+ * whatever it needs most. On a pet's page, `pet` only says who lives there. Leaves the site to pay.
+ */
+export default function GiveBox({ shelter, pet }: { shelter: { id: string; name: string }; pet?: { name: string } }) {
   const [choice, setChoice] = useState<number | 'other'>(PRESETS[1])
   const [other, setOther] = useState('')
   const [purpose, setPurpose] = useState<Purpose>('food')
@@ -21,7 +23,7 @@ export default function GiveBox({ shelter, pet }: { shelter: { id: string; name:
     setBusy(true)
     setError('')
     const { data, error } = await supabase.functions.invoke('create-donation', {
-      body: { shelter_id: shelter.id, pet_id: pet?.id ?? null, amount: picked.amount, purpose, donor_name: donor },
+      body: { shelter_id: shelter.id, amount: picked.amount, purpose, donor_name: donor },
     })
     const url = (data as { url?: string } | null)?.url
     if (error || !url) {
@@ -35,17 +37,19 @@ export default function GiveBox({ shelter, pet }: { shelter: { id: string; name:
 
   const radio = 'grid min-h-12 cursor-pointer place-items-center rounded-xl border-2 border-line px-2 text-center font-semibold has-checked:border-ink has-checked:bg-feed/25 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-leaf'
   return (
-    <section className="card p-5" aria-label={pet ? `Doná para ${pet.name}` : `Doná a ${shelter.name}`}>
-      <h2 className="text-2xl leading-tight font-extrabold">{pet ? `Ayudá a ${pet.name}` : `Ayudá a ${shelter.name}`}</h2>
-      <p className="mt-1 text-muted">Tu donación va directo a {shelter.name}, por Mercado Pago.</p>
+    <section className="card p-5" aria-label={`Doná a ${shelter.name}`}>
+      <h2 className="text-2xl leading-tight font-extrabold">Ayudá a {shelter.name}</h2>
+      <p className="mt-1 text-muted">
+        {pet ? `${pet.name} vive ahí. ` : ''}Tu donación va directo al refugio, por Mercado Pago, y ayuda a todos sus animales.
+      </p>
       <form onSubmit={(e) => void give(e)} className="mt-4 grid gap-4">
         <fieldset>
           <legend className="label">¿Para qué?</legend>
           <div className="grid grid-cols-2 gap-2">
-            {(['food', 'treatment'] as const).map((p) => (
+            {(['food', 'general'] as const).map((p) => (
               <label key={p} className={radio}>
                 <input type="radio" name="purpose" className="sr-only" checked={purpose === p} onChange={() => setPurpose(p)} />
-                {p === 'food' ? 'Comida' : 'Tratamientos'}
+                {PURPOSE[p]}
               </label>
             ))}
           </div>

@@ -1,5 +1,5 @@
 /** The date of the current privacy policy and terms. Applications and shelters accepted the version in force when they were sent. */
-export const LEGAL_UPDATED = '11 de diciembre de 2026'
+export const LEGAL_UPDATED = '12 de diciembre de 2026'
 
 export function consentError(accepted: boolean, what: 'application' | 'shelter'): string {
   if (accepted) return ''

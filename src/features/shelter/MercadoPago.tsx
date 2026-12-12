@@ -1,17 +1,32 @@
 import { useState } from 'react'
 import { supabase } from '../../lib/supabase'
-import { feeSuggestion, mpResultFrom, percent, type MyPayments } from './payments'
+import { feeSuggestion, mpResultFrom, mpStatus, percent, type MyPayments } from './payments'
 import { ars } from './text'
 
 const FUNCTIONS = `${import.meta.env.VITE_SUPABASE_URL as string}/functions/v1`
 const RATES = [0, 0.5, 1, 1.5, 2, 2.5, 3, 4, 5]
 const monthName = new Intl.DateTimeFormat('es-AR', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 
-/** Connect Mercado Pago, and choose the optional fee that keeps the site running. */
+/** Connect Mercado Pago (again, if it stopped working), choose the optional fee that keeps the site running, or disconnect. */
 export default function MercadoPago({ payments, reload }: { payments: MyPayments; reload: () => Promise<void> }) {
-  const [result] = useState(() => mpResultFrom(window.location.hash))
+  const [result, setResult] = useState(() => mpResultFrom(window.location.hash))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [confirming, setConfirming] = useState(false)
+  const status = mpStatus(payments)
+
+  async function disconnect() {
+    setBusy(true)
+    setError('')
+    const { error } = await supabase.rpc('disconnect_my_mp')
+    if (error) setError('No pudimos desconectar Mercado Pago. Probá de nuevo.')
+    else {
+      setConfirming(false)
+      setResult(mpResultFrom('#?mp=disconnected'))
+      await reload()
+    }
+    setBusy(false)
+  }
 
   async function connect() {
     setBusy(true)
@@ -34,19 +49,42 @@ export default function MercadoPago({ payments, reload }: { payments: MyPayments
     <p role="status" className={`rounded-xl px-3 py-2 font-semibold ${result.ok ? 'bg-leaf/10 text-leaf' : 'bg-alert/10 text-alert'}`}>{result.text}</p>
   )
 
-  if (!payments.connected) return (
+  const connectButton = (text: string) => (
+    <button type="button" className="btn w-full sm:w-auto" disabled={busy} onClick={() => void connect()}>
+      {busy ? 'Abriendo Mercado Pago…' : text}
+    </button>
+  )
+
+  if (status === 'none') return (
     <section className="card space-y-3 p-5" aria-labelledby="mp-title">
       {banner}
       <h2 id="mp-title" className="text-lg font-extrabold">Recibí donaciones</h2>
       <p className="text-muted">
-        Conectá la cuenta de Mercado Pago del refugio: las donaciones van directo ahí, para comida y tratamientos.
+        Conectá la cuenta de Mercado Pago del refugio: las donaciones van directo ahí, para la comida o lo que el refugio necesite.
         Plato Lleno nunca toca el dinero.
       </p>
       {error && <p role="alert" className="font-semibold text-alert">{error}</p>}
-      <button type="button" className="btn w-full sm:w-auto" disabled={busy} onClick={() => void connect()}>
-        {busy ? 'Abriendo Mercado Pago…' : 'Conectar Mercado Pago'}
-      </button>
+      {connectButton('Conectar Mercado Pago')}
     </section>
+  )
+
+  const disconnectPart = confirming ? (
+    <div className="space-y-2 rounded-xl border border-line p-3" role="group" aria-label="Desconectar Mercado Pago">
+      <p className="text-sm">
+        Tu página deja de ofrecer donaciones. Las donaciones que ya recibiste siguen en tu cuenta y en esta lista.
+        Para quitarle el permiso a Plato Lleno también desde Mercado Pago, hacelo en tu cuenta de Mercado Pago.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn bg-alert!" disabled={busy} onClick={() => void disconnect()}>
+          {busy ? 'Desconectando…' : 'Sí, desconectar'}
+        </button>
+        <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => setConfirming(false)}>Cancelar</button>
+      </div>
+    </div>
+  ) : (
+    <button type="button" className="cursor-pointer text-sm font-semibold text-muted underline" onClick={() => setConfirming(true)}>
+      Desconectar Mercado Pago
+    </button>
   )
 
   const fee = Number(payments.fee_percent ?? 0)
@@ -57,8 +95,18 @@ export default function MercadoPago({ payments, reload }: { payments: MyPayments
       {banner}
       <div>
         <h2 id="mp-title" className="text-lg font-extrabold">Donaciones por Mercado Pago</h2>
-        <p className="text-muted">Conectado. En los últimos 30 días recibiste <strong className="text-ink">{ars(payments.received_30d)}</strong>.</p>
+        {status === 'broken'
+          ? <p className="text-muted">En los últimos 30 días recibiste <strong className="text-ink">{ars(payments.received_30d)}</strong>.</p>
+          : <p className="text-muted">Conectado. En los últimos 30 días recibiste <strong className="text-ink">{ars(payments.received_30d)}</strong>.</p>}
       </div>
+      {status === 'broken' && (
+        <div role="alert" className="space-y-3 rounded-xl bg-alert/10 p-3">
+          <p className="font-semibold text-alert">
+            La conexión con Mercado Pago dejó de funcionar (quizás se quitó el permiso desde Mercado Pago). Tu página no ofrece donar hasta que la reconectes.
+          </p>
+          {connectButton('Reconectar Mercado Pago')}
+        </div>
+      )}
       <div>
         <h3 className="font-bold">Aporte para mantener el sitio, sin fines de lucro</h3>
         <p className="mt-1 text-sm text-muted">
@@ -93,6 +141,7 @@ export default function MercadoPago({ payments, reload }: { payments: MyPayments
           ))}
         </tbody>
       </table>
+      {disconnectPart}
     </section>
   )
 }

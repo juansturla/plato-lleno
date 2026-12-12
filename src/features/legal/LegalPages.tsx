@@ -102,7 +102,7 @@ export function Terms() {
       <h2>Donaciones</h2>
       <p>
         Las donaciones se pagan por Mercado Pago y el dinero va directo a la cuenta de Mercado Pago del refugio, que decide cómo usarlo
-        para lo que elegiste (comida o tratamientos). Plato Lleno no recibe ni guarda ese dinero. El refugio puede elegir aportar un porcentaje,
+        para lo que elegiste (la comida o lo que más necesite). Plato Lleno no recibe ni guarda ese dinero. El refugio puede elegir aportar un porcentaje,
         que también puede ser cero, para mantener el sitio: Mercado Pago lo descuenta de cada donación. Las devoluciones se piden al refugio
         o por Mercado Pago.
       </p>

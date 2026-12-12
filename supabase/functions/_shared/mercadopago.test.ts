@@ -28,10 +28,13 @@ describe('verifySignature', () => {
 
 describe('donationInput', () => {
   const id = '6f1c2b8e-1d2a-4c3b-9e8f-0a1b2c3d4e5f'
-  it('accepts a donation to a shelter, for a pet or not', () => {
+  it('accepts a donation to a shelter, for its food or whatever it needs', () => {
     expect(donationInput({ shelter_id: id, amount: 2500, purpose: 'food', donor_name: ' Ana ' }))
-      .toEqual({ shelter_id: id, pet_id: null, amount: 2500, purpose: 'food', donor_name: 'Ana' })
-    expect(donationInput({ shelter_id: id, pet_id: id, amount: 100, purpose: 'treatment' })?.pet_id).toBe(id)
+      .toEqual({ shelter_id: id, amount: 2500, purpose: 'food', donor_name: 'Ana' })
+    expect(donationInput({ shelter_id: id, amount: 100, purpose: 'general' })?.purpose).toBe('general')
+  })
+  it('ignores a pet: donations go to the shelter', () => {
+    expect(donationInput({ shelter_id: id, pet_id: id, amount: 100, purpose: 'food' })).toEqual({ shelter_id: id, amount: 100, purpose: 'food', donor_name: '' })
   })
   it('refuses bad input', () => {
     expect(donationInput(null)).toBeNull()
@@ -40,17 +43,17 @@ describe('donationInput', () => {
     expect(donationInput({ shelter_id: id, amount: 2500.5, purpose: 'food' })).toBeNull()
     expect(donationInput({ shelter_id: id, amount: 1000001, purpose: 'food' })).toBeNull()
     expect(donationInput({ shelter_id: id, amount: 2500, purpose: 'toys' })).toBeNull()
-    expect(donationInput({ shelter_id: id, pet_id: 'x', amount: 2500, purpose: 'food' })).toBeNull()
+    expect(donationInput({ shelter_id: id, amount: 2500, purpose: 'treatment' })).toBeNull()
   })
 })
 
 describe('preferenceBody', () => {
   const body = preferenceBody({
-    donationId: 'd1', amount: 2500, fee: 50, purpose: 'treatment', shelter: 'Patitas', pet: 'Bruno',
+    donationId: 'd1', amount: 2500, fee: 50, purpose: 'food', shelter: 'Patitas',
     siteUrl: 'https://platolleno.ar/', functionsUrl: 'https://x.supabase.co/functions/v1',
   })
   it('charges the donation on the shelter account, with the fee for the site', () => {
-    expect(body.items).toEqual([{ id: 'd1', title: 'Donación a Patitas para los tratamientos de Bruno', quantity: 1, unit_price: 2500, currency_id: 'ARS' }])
+    expect(body.items).toEqual([{ id: 'd1', title: 'Donación a Patitas para la comida', quantity: 1, unit_price: 2500, currency_id: 'ARS' }])
     expect(body.marketplace_fee).toBe(50)
     expect(body.external_reference).toBe('d1')
     expect(body.notification_url).toBe('https://x.supabase.co/functions/v1/mp-webhook')
@@ -59,9 +62,9 @@ describe('preferenceBody', () => {
     expect(body.back_urls.success).toBe('https://platolleno.ar/#/gracias?d=d1')
     expect(body.auto_return).toBe('approved')
   })
-  it('names a donation without a pet by the shelter', () => {
-    expect(preferenceBody({ donationId: 'd', amount: 100, fee: 0, purpose: 'food', shelter: 'Patitas', pet: null, siteUrl: 's', functionsUrl: 'f' })
-      .items[0].title).toBe('Donación a Patitas para la comida')
+  it('names a general donation by the shelter alone', () => {
+    expect(preferenceBody({ donationId: 'd', amount: 100, fee: 0, purpose: 'general', shelter: 'Patitas', siteUrl: 's', functionsUrl: 'f' })
+      .items[0].title).toBe('Donación a Patitas')
   })
 })
 

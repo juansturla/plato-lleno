@@ -60,15 +60,15 @@ reset role;
 -- ---------- Donations ----------
 
 select tests.act_as(null);
-select throws_ok($$ select public.pay_new_donation('pay-secret-0123456789abcdef0123456789ab', tests.id('s2'), null, 1000, 'food', '') $$,
+select throws_ok($$ select public.pay_new_donation('pay-secret-0123456789abcdef0123456789ab', tests.id('s2'), 1000, 'food', '') $$,
   'P0001', 'not_accepting', 'a shelter without an account takes no donations');
-select throws_ok($$ select public.pay_new_donation('pay-secret-0123456789abcdef0123456789ab', tests.id('s1'), tests.id('pet2'), 1000, 'food', '') $$,
-  'P0001', 'not_accepting', 'nor for another shelter''s pet');
-select throws_ok($$ select public.pay_new_donation('pay-secret-0123456789abcdef0123456789ab', tests.id('s1'), null, 50, 'food', '') $$,
+select throws_ok($$ select public.pay_new_donation('pay-secret-0123456789abcdef0123456789ab', tests.id('s1'), 1000, 'treatment', '') $$,
+  'P0001', 'bad_purpose', 'a donation is for food or for whatever the shelter needs');
+select throws_ok($$ select public.pay_new_donation('pay-secret-0123456789abcdef0123456789ab', tests.id('s1'), 50, 'food', '') $$,
   'P0001', 'bad_amount', 'the amount has a floor');
-insert into v select 'donation', public.pay_new_donation('pay-secret-0123456789abcdef0123456789ab', tests.id('s1'), tests.id('pet'), 150000, 'treatment', 'Ana') ->> 'donation_id';
+insert into v select 'donation', public.pay_new_donation('pay-secret-0123456789abcdef0123456789ab', tests.id('s1'), 150000, 'general', 'Ana') ->> 'donation_id';
 reset role;
-select is((select status || ':' || purpose || ':' || fee_amount from public.donations), 'pending:treatment:0', 'a donation starts pending');
+select is((select status || ':' || purpose || ':' || fee_amount from public.donations), 'pending:general:0', 'a donation starts pending');
 select is((select donated::int from public.impact_stats() where shelter_id = tests.id('s1')), 0, 'and does not count yet');
 
 select tests.act_as(null);
@@ -94,7 +94,7 @@ select public.set_my_fee(2);
 select throws_ok($$ select public.set_my_fee(11) $$, 'P0001', 'bad_fee', 'the fee stays between 0 and 10%');
 reset role;
 select tests.act_as(null);
-insert into v select 'd2', public.pay_new_donation('pay-secret-0123456789abcdef0123456789ab', tests.id('s1'), null, 10000, 'food', '') ->> 'donation_id';
+insert into v select 'd2', public.pay_new_donation('pay-secret-0123456789abcdef0123456789ab', tests.id('s1'), 10000, 'food', '') ->> 'donation_id';
 select public.pay_update('pay-secret-0123456789abcdef0123456789ab', (select s::uuid from v where k = 'd2'), 'PAY-2', '111', 'refunded', 10000);
 reset role;
 select is((select fee_amount || ':' || status from public.donations where id = (select s::uuid from v where k = 'd2')), '200:refunded',

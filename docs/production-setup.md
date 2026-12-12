@@ -50,7 +50,8 @@ Donations go straight to each shelter's Mercado Pago account (marketplace checko
    - `select vault.create_secret('https://<ref>.supabase.co/functions/v1/mp-refresh', 'mp_refresh_url');`
 5. Build the site with `VITE_DONATIONS_OPEN=true`. Until then pets show no donate box.
 6. Check with Mercado Pago's test users first: connect a test shelter, donate with a test card, see the donation approved in the dashboard, then refund it from Mercado Pago and see it marked refunded.
-7. Ask an accountant how the platform fee is invoiced and taxed (and whether shelters need anything to receive donations) before turning it on.
+7. If a shelter removes the site's access in Mercado Pago, or its tokens can't be renewed, the site stops offering donations for it and emails it to reconnect (`shelter_payments.broken_at`). A shelter that disconnects from the dashboard should also remove the site's access in its Mercado Pago account; Mercado Pago may still notify payments made before, which are then ignored.
+8. Ask an accountant how the platform fee is invoiced and taxed (and whether shelters need anything to receive donations) before turning it on.
 
 ## Legal (Ley 25.326)
 

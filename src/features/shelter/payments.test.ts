@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DONATION_STATUS, feeSuggestion, mpResultFrom, percent, PURPOSE } from './payments'
+import { DONATION_STATUS, feeSuggestion, mpResultFrom, mpStatus, percent, PURPOSE } from './payments'
 import { ars } from './text'
 
 describe('mpResultFrom', () => {
@@ -8,6 +8,7 @@ describe('mpResultFrom', () => {
     expect(mpResultFrom('#/shelter?mp=in_use')?.ok).toBe(false)
     expect(mpResultFrom('#/shelter?mp=failed')?.text).toBe('No pudimos conectar Mercado Pago. Probá de nuevo.')
     expect(mpResultFrom('#/shelter?mp=cancelled')?.text).toBe('No se conectó Mercado Pago.')
+    expect(mpResultFrom('#/shelter?mp=disconnected')).toEqual({ ok: true, text: 'Desconectaste Mercado Pago. Ya no se ofrecen donaciones en tu página.' })
   })
   it('ignores anything else', () => {
     expect(mpResultFrom('#/shelter')).toBeNull()
@@ -34,6 +35,15 @@ describe('percent', () => {
 describe('labels', () => {
   it('names every donation status and purpose', () => {
     expect(Object.keys(DONATION_STATUS).sort()).toEqual(['approved', 'charged_back', 'failed', 'pending', 'refunded'])
-    expect(PURPOSE).toEqual({ food: 'Comida', treatment: 'Tratamientos' })
+    expect(PURPOSE).toEqual({ food: 'Comida', general: 'Lo que el refugio necesite' })
+  })
+})
+
+describe('mpStatus', () => {
+  const base = { fee_percent: 0, suggested_percent: 0, received_30d: 0, months: [] }
+  it('tells a working connection from one that needs reconnecting', () => {
+    expect(mpStatus({ ...base, connected: false, broken: false })).toBe('none')
+    expect(mpStatus({ ...base, connected: true, broken: false })).toBe('ok')
+    expect(mpStatus({ ...base, connected: true, broken: true })).toBe('broken')
   })
 })

@@ -3,7 +3,6 @@ import { DONATION_STATUS, PURPOSE, type MyPayments } from './payments'
 import MercadoPago from './MercadoPago'
 import { FEEDING_STATUS, ago, ars } from './text'
 
-export type PetDonation = Donation & { pets: { name: string } | null }
 export type PetFeeding = Feeding & { pets: { name: string } }
 
 const statusColor: Record<FeedingStatus, string> = {
@@ -14,7 +13,7 @@ const row = 'flex items-center justify-between gap-3 px-4 py-3'
 const empty = 'px-4 py-6 text-center text-muted'
 
 export default function Activity({ donations, feedings, payments, hasFeeder, reload }: {
-  donations: PetDonation[]; feedings: PetFeeding[]; payments: MyPayments; hasFeeder: boolean; reload: () => Promise<void>
+  donations: Donation[]; feedings: PetFeeding[]; payments: MyPayments; hasFeeder: boolean; reload: () => Promise<void>
 }) {
   return (
     <div className="space-y-4">
@@ -27,7 +26,7 @@ export default function Activity({ donations, feedings, payments, hasFeeder, rel
               {donations.map((d) => (
                 <li key={d.id} className={row}>
                   <div className="min-w-0">
-                    <p className="wrap-anywhere"><strong>{d.donor_name}</strong>{d.pets ? ` para ${d.pets.name}` : ''}</p>
+                    <p className="wrap-anywhere"><strong>{d.donor_name}</strong></p>
                     <p className="text-sm text-muted">{PURPOSE[d.purpose]} · {ago(d.created_at)}{d.status !== 'approved' && ` · ${DONATION_STATUS[d.status]}`}</p>
                   </div>
                   <strong className={`shrink-0 tabular-nums ${d.status === 'approved' ? '' : 'text-muted line-through'}`}>{ars(d.amount)}</strong>

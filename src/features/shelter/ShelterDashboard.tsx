@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useSession } from '../../lib/session'
 import { supabase } from '../../lib/supabase'
-import type { Pet, Profile, Shelter, ShelterDetails } from '../../lib/types'
+import type { Donation, Pet, Profile, Shelter, ShelterDetails } from '../../lib/types'
 import { useLive } from '../../lib/useLive'
-import Activity, { type PetDonation, type PetFeeding } from './Activity'
+import Activity, { type PetFeeding } from './Activity'
 import { mpResultFrom, type MyPayments } from './payments'
 import Inbox, { type InboxRequest } from './Inbox'
 import Pets from './Pets'
@@ -65,14 +65,14 @@ async function loadAll(shelterId: string) {
   const [pets, requests, donations, feedings, fund] = await Promise.all([
     supabase.from('pets').select('*').eq('shelter_id', shelterId).order('created_at', { ascending: false }),
     supabase.from('adoption_requests').select('*, pets!inner(id, name, photo_url, status)').eq('pets.shelter_id', shelterId).order('created_at', { ascending: false }),
-    supabase.from('donations').select('*, pets(name)').eq('shelter_id', shelterId).order('created_at', { ascending: false }).limit(15),
+    supabase.from('donations').select('*').eq('shelter_id', shelterId).order('created_at', { ascending: false }).limit(15),
     supabase.from('feedings').select('*, pets!inner(name, shelter_id)').eq('pets.shelter_id', shelterId).order('created_at', { ascending: false }).limit(15),
     supabase.rpc('my_payments'),
   ])
   for (const { error } of [pets, requests, donations, feedings, fund]) if (error) throw error
   return {
     pets: pets.data as Pet[], requests: requests.data as InboxRequest[],
-    donations: donations.data as PetDonation[], feedings: feedings.data as PetFeeding[],
+    donations: donations.data as Donation[], feedings: feedings.data as PetFeeding[],
     payments: fund.data as MyPayments,
   }
 }

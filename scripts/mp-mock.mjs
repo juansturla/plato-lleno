@@ -6,6 +6,7 @@
 // The Edge Functions reach it as http://host.docker.internal:54399 (supabase/functions/.env.example).
 // Authorizing is automatic: /authorization sends the shelter straight back, as if it had accepted.
 // The checkout page has "Pagar" and "Cancelar". POST /test/refund/<payment id> refunds a payment.
+// POST /test/revoke/<user id> acts as if the shelter removed the site's access in Mercado Pago: its tokens stop working.
 import { createHmac, randomUUID } from 'node:crypto'
 import { createServer } from 'node:http'
 
@@ -14,6 +15,7 @@ const PUBLIC = `http://127.0.0.1:${PORT}`
 const WEBHOOK_SECRET = process.env.MP_WEBHOOK_SECRET ?? 'local-webhook-secret'
 
 const users = new Map() // access token -> user id
+const revoked = new Set() // user ids
 const preferences = new Map()
 const payments = new Map()
 let nextUser = 5000
@@ -67,8 +69,13 @@ createServer(async (req, res) => {
     }
     if (req.method === 'POST' && path === '/oauth/token') {
       const body = await bodyOf(req)
-      if (body.grant_type === 'authorization_code') return json(res, 200, tokensFor(Number(body.code.replace('TEST-CODE-', ''))))
-      if (body.grant_type === 'refresh_token') return json(res, 200, tokensFor(Number(body.refresh_token.split('-')[2])))
+      if (body.grant_type === 'authorization_code') {
+        const userId = Number(body.code.replace('TEST-CODE-', ''))
+        revoked.delete(userId)
+        return json(res, 200, tokensFor(userId))
+      }
+      const refreshed = Number(String(body.refresh_token ?? '').split('-')[2])
+      if (body.grant_type === 'refresh_token' && refreshed && !revoked.has(refreshed)) return json(res, 200, tokensFor(refreshed))
       return json(res, 400, { error: 'invalid_grant' })
     }
     if (req.method === 'POST' && path === '/checkout/preferences') {
@@ -104,6 +111,13 @@ createServer(async (req, res) => {
       payment.status = 'refunded'
       await notify(payment)
       return json(res, 200, payment)
+    }
+    const revoke = path.match(/^\/test\/revoke\/(\d+)$/)
+    if (req.method === 'POST' && revoke) {
+      const userId = Number(revoke[1])
+      revoked.add(userId)
+      for (const [token, user] of users) if (user === userId) users.delete(token)
+      return json(res, 200, { revoked: userId })
     }
     json(res, 404, { message: `no fake for ${req.method} ${path}` })
   } catch (e) {

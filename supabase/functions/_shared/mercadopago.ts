@@ -23,8 +23,9 @@ export async function verifySignature({ header, requestId, dataId, secret }: {
   return diff === 0
 }
 
-export type Purpose = 'food' | 'treatment'
-export type DonationInput = { shelter_id: string; pet_id: string | null; amount: number; purpose: Purpose; donor_name: string }
+/** Donations go to the shelter: for its food, or for whatever it needs most. */
+export type Purpose = 'food' | 'general'
+export type DonationInput = { shelter_id: string; amount: number; purpose: Purpose; donor_name: string }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -32,24 +33,21 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export function donationInput(body: unknown): DonationInput | null {
   if (!body || typeof body !== 'object') return null
   const b = body as Record<string, unknown>
-  const petId = b.pet_id ?? null
   if (typeof b.shelter_id !== 'string' || !UUID.test(b.shelter_id)) return null
-  if (petId !== null && (typeof petId !== 'string' || !UUID.test(petId))) return null
   if (typeof b.amount !== 'number' || !Number.isInteger(b.amount) || b.amount < 100 || b.amount > 1000000) return null
-  if (b.purpose !== 'food' && b.purpose !== 'treatment') return null
+  if (b.purpose !== 'food' && b.purpose !== 'general') return null
   const donor = typeof b.donor_name === 'string' ? b.donor_name.trim().slice(0, 40) : ''
-  return { shelter_id: b.shelter_id, pet_id: petId as string | null, amount: b.amount, purpose: b.purpose, donor_name: donor }
+  return { shelter_id: b.shelter_id, amount: b.amount, purpose: b.purpose, donor_name: donor }
 }
 
 /** The checkout, created with the shelter's token: the money goes to the shelter, marketplace_fee to the site. */
-export function preferenceBody({ donationId, amount, fee, purpose, shelter, pet, siteUrl, functionsUrl }: {
-  donationId: string; amount: number; fee: number; purpose: Purpose; shelter: string; pet: string | null; siteUrl: string; functionsUrl: string
+export function preferenceBody({ donationId, amount, fee, purpose, shelter, siteUrl, functionsUrl }: {
+  donationId: string; amount: number; fee: number; purpose: Purpose; shelter: string; siteUrl: string; functionsUrl: string
 }) {
   const site = siteUrl.replace(/\/+$/, '')
-  const what = purpose === 'treatment' ? `los tratamientos${pet ? ` de ${pet}` : ''}` : `la comida${pet ? ` de ${pet}` : ''}`
   const back = `${site}/#/gracias?d=${donationId}`
   return {
-    items: [{ id: donationId, title: `Donación a ${shelter} para ${what}`, quantity: 1, unit_price: amount, currency_id: 'ARS' }],
+    items: [{ id: donationId, title: purpose === 'food' ? `Donación a ${shelter} para la comida` : `Donación a ${shelter}`, quantity: 1, unit_price: amount, currency_id: 'ARS' }],
     marketplace_fee: fee,
     external_reference: donationId,
     notification_url: `${functionsUrl.replace(/\/+$/, '')}/mp-webhook`,

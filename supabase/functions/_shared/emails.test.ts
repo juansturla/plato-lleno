@@ -51,6 +51,13 @@ describe('render', () => {
     expect(mail.text).toContain(`${site}/#/admin`)
   })
 
+  it('asks a shelter to reconnect Mercado Pago when the connection stops working', () => {
+    const mail = render('mp_disconnected', { shelter: 'Patitas' }, site)
+    expect(mail.subject).toBe('Reconectá Mercado Pago para seguir recibiendo donaciones')
+    expect(mail.text).toContain('Patitas')
+    expect(mail.text).toContain(`${site}/#/shelter`)
+  })
+
   it('keeps subjects on one line and short', () => {
     const mail = render('application_received', { pet: 'Bruno\r\nBcc: x@y.z', applicant: 'A', shelter: 'S' }, site)
     expect(mail.subject).not.toMatch(/[\r\n]/)

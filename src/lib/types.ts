@@ -26,7 +26,7 @@ export type Feeding = { id: string; pet_id: string; donor_name: string; source: 
 export type Donation = {
   id: string; pet_id: string | null; shelter_id: string; donor_name: string; amount: number; outcome: 'feeding' | 'fund'; created_at: string
   /** Only `approved` counts: the others wait for, or undo, the payment. */
-  status: 'pending' | 'approved' | 'failed' | 'refunded' | 'charged_back'; purpose: 'food' | 'treatment'; fee_amount: number
+  status: 'pending' | 'approved' | 'failed' | 'refunded' | 'charged_back'; purpose: 'food' | 'general'; fee_amount: number
 }
 export type RequestStatus = 'pending' | 'accepted' | 'rejected' | 'withdrawn'
 export type AdoptionRequest = {

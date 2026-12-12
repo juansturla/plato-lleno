@@ -69,11 +69,12 @@ export default function PetPage({ id }: { id: string }) {
         </header>
 
         <div className="grid min-w-0 gap-5 md:col-start-2 md:row-span-2 md:row-start-1">
-          {/* DonateBox (the feeder's) waits for the feeder to come back. */}
-          {DONATIONS_OPEN && pet.shelters.accepts_donations && pet.status !== 'adopted'
+          <AdoptBox pet={pet} />
+          {/* Donations go to the shelter, so they're offered even once this pet is adopted.
+              DonateBox (the feeder's) waits for the feeder to come back. */}
+          {DONATIONS_OPEN && pet.shelters.accepts_donations
             ? <GiveBox shelter={pet.shelters} pet={pet} />
             : <DonationsSoon pet={pet} />}
-          <AdoptBox pet={pet} />
         </div>
 
         <div className="grid min-w-0 gap-6">
