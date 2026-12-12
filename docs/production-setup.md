@@ -57,9 +57,16 @@ Donations go straight to each shelter's Mercado Pago account (marketplace checko
 - Set `VITE_CONTACT_EMAIL` in the site's build environment: the privacy policy and terms show it. Until then they show "[correo de contacto, a completar]".
 - Have a lawyer review `#/privacidad` and `#/terminos` (`src/features/legal/LegalPages.tsx`). When they change, update `LEGAL_UPDATED` in `src/features/legal/legal.ts`.
 - Check whether the database has to be registered with the AAIP.
-- Google Fonts receives visitors' IP addresses (the policy says so). Hosting the font with the site would remove that.
 - A shelter can't delete its own account: an admin closes the shelter first (suspend it, then delete its pets and account by SQL).
 
 ## CI
 
 `.github/workflows/ci.yml` runs on GitHub once the code is pushed: unit tests, lint and build, and the database tests against a fresh local database. It needs no secrets.
+
+## Hosting and operations
+
+- **Domain and hosting:** a static host for `dist/` (Netlify, Cloudflare Pages, Vercel or similar) on the production domain, with HTTPS. Set the site URL in Auth and `SITE_URL` in the functions to it.
+- **Security headers:** `VITE_SUPABASE_URL=https://<ref>.supabase.co npm run headers > dist/_headers` after the build writes them in the `_headers` format Netlify and Cloudflare Pages read (another host: copy the same headers into its config). They allow only the site and the Supabase project; `vite preview` serves the same ones locally, to check the built site under them. If HSTS is new for the domain, start with a short `max-age` and raise it once all is well.
+- **Backups:** a paid Supabase plan for daily backups, and point-in-time restore if the budget allows. Rehearse one restore into a spare project before launch.
+- **Error tracking:** a front-end service (Sentry or similar) for the site; add its host to `connect-src` in `src/lib/headers.ts`. Watch Edge Function logs and `private.outbox.last_error` in the Supabase dashboard, and set alerts there.
+- **Uptime:** a check on the home page and on `https://<ref>.supabase.co/rest/v1/` every few minutes.

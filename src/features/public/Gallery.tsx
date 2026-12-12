@@ -1,39 +1,59 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import type { Feeding, PetWithShelter } from '../../lib/types'
 import { useLive } from '../../lib/useLive'
 import Bowl from './Bowl'
-import { anyFeeder, isServing, portionsToday, visiblePets, type Filters } from './logic'
+import { anyFeeder, galleryQuery, isServing, liveFilter, PAGE_SIZE, portionsToday, type Filters } from './logic'
 import { FeedingText, LoadError, PetCard, PetPhoto } from './parts'
 import { useNow } from './useNow'
 
 const NO_FILTERS: Filters = { species: 'all', size: 'all', onlyAvailable: false }
 const SPECIES = [['all', 'Todos'], ['dog', 'Perros'], ['cat', 'Gatos'], ['other', 'Otros']] as const
 
-async function loadGallery() {
-  const [pets, feedings] = await Promise.all([
-    supabase.from('pets').select('*, shelters(id, name, barrio, phone, has_feeder)'),
-    supabase.from('feedings').select('*').order('created_at', { ascending: false }).limit(500),
-  ])
+async function loadGallery(filters: Filters, limit: number) {
+  const { eq, statusIn } = galleryQuery(filters)
+  let query = supabase.from('pets').select('*, shelters(id, name, barrio, phone, has_feeder)', { count: 'exact' })
+  for (const [column, value] of eq) query = query.eq(column, value)
+  if (statusIn) query = query.in('status', statusIn)
+  const pets = await query.order('list_rank').order('created_at', { ascending: false }).order('id').range(0, limit - 1)
   if (pets.error) throw pets.error
+  const ids = (pets.data as PetWithShelter[]).map((p) => p.id)
+  const feedings = ids.length === 0 ? { data: [], error: null }
+    : await supabase.from('feedings').select('*').in('pet_id', ids).order('created_at', { ascending: false }).limit(500)
   if (feedings.error) throw feedings.error
-  return { loadedAt: Date.now(), pets: pets.data as PetWithShelter[], feedings: feedings.data as Feeding[] }
+  return { loadedAt: Date.now(), pets: pets.data as PetWithShelter[], total: pets.count ?? 0, feedings: feedings.data as Feeding[] }
 }
 
 export default function Gallery() {
-  const { data, error, reload } = useLive('gallery', ['pets', 'feedings'], loadGallery)
   const [filters, setFilters] = useState<Filters>(NO_FILTERS)
+  const limit = useRef(PAGE_SIZE)
+  const [ids, setIds] = useState<string[]>([])
+  const [more, setMore] = useState(false)
+  const filtered = filters !== NO_FILTERS
+  const { data, error, reload } = useLive(`gallery:${JSON.stringify(filters)}`,
+    [{ table: 'pets', filter: liveFilter('id', ids) }, { table: 'feedings', filter: liveFilter('pet_id', ids) }],
+    async () => {
+      const loaded = await loadGallery(filters, limit.current)
+      setIds((old) => (old.join() === loaded.pets.map((p) => p.id).join() ? old : loaded.pets.map((p) => p.id)))
+      return loaded
+    })
   const now = useNow(data?.loadedAt)
 
   const pets = data?.pets ?? []
   const feedings = data?.feedings ?? []
-  const shown = visiblePets(pets, filters)
+  const changeFilters = (f: Filters) => { limit.current = PAGE_SIZE; setFilters(f) }
+  const showMore = async () => {
+    limit.current += PAGE_SIZE
+    setMore(true)
+    await reload()
+    setMore(false)
+  }
 
   return (
     <>
       {anyFeeder(pets) ? <Hero pets={pets} feedings={feedings} loading={!data} now={now} /> : <Welcome />}
 
-      {data && pets.length > 0 && <FilterBar filters={filters} onChange={setFilters} />}
+      {(filtered || pets.length > 0) && <FilterBar filters={filters} onChange={changeFilters} />}
 
       {!data && error && <LoadError what="las mascotas" onRetry={() => void reload()} />}
       {!data && !error && (
@@ -43,27 +63,36 @@ export default function Gallery() {
         </div>
       )}
 
-      {data && pets.length === 0 && (
+      {data && pets.length === 0 && !filtered && (
         <div className="card mt-6 grid justify-items-center gap-3 p-8 text-center">
           <p className="text-xl font-semibold">Todavía no hay mascotas por acá</p>
           <p className="text-muted">¿Tenés un refugio en Rosario? Sumá la primera.</p>
           <a className="btn" href="#/login/shelter">Soy refugio</a>
         </div>
       )}
-      {data && pets.length > 0 && shown.length === 0 && (
+      {data && pets.length === 0 && filtered && (
         <div className="card mt-4 grid justify-items-center gap-3 p-8 text-center" role="status">
           <p className="text-lg font-semibold">Ninguna mascota coincide con esos filtros</p>
-          <button className="btn btn-ghost" onClick={() => setFilters(NO_FILTERS)}>Ver todas</button>
+          <button className="btn btn-ghost" onClick={() => changeFilters(NO_FILTERS)}>Ver todas</button>
         </div>
       )}
 
       <ul className="mt-4 grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
-        {shown.map((pet) => (
+        {pets.map((pet) => (
           <li key={pet.id} className="pl-in min-w-0">
             <PetCard pet={pet} used={portionsToday(feedings, pet.id, now)} serving={isServing(feedings, pet.id, now)} />
           </li>
         ))}
       </ul>
+
+      {data && pets.length < data.total && (
+        <div className="mt-6 grid justify-items-center gap-2">
+          <button className="btn btn-ghost" disabled={more} onClick={() => void showMore()}>
+            {more ? 'Cargando…' : 'Ver más mascotas'}
+          </button>
+          <p className="text-sm text-muted">Ves {pets.length} de {data.total}</p>
+        </div>
+      )}
     </>
   )
 }

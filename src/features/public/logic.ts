@@ -14,6 +14,22 @@ export function visiblePets(pets: PetWithShelter[], f: Filters): PetWithShelter[
     .sort(byStatus)
 }
 
+/** Pets per gallery page. */
+export const PAGE_SIZE = 24
+
+/** The gallery's filters as database conditions. */
+export function galleryQuery(f: Filters): { eq: [string, string][]; statusIn: PetStatus[] | null } {
+  const eq: [string, string][] = []
+  if (f.species !== 'all') eq.push(['species', f.species])
+  if (f.size !== 'all') eq.push(['size', f.size])
+  return { eq, statusIn: f.onlyAvailable ? ['available', 'in_process'] : null }
+}
+
+/** A Realtime filter for the rows on screen; Realtime takes at most 100 values, so past that it listens to everything. */
+export function liveFilter(column: string, ids: string[]): string | undefined {
+  return ids.length > 0 && ids.length <= 100 ? `${column}=in.(${ids.join(',')})` : undefined
+}
+
 const dayFormat = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' })
 
 /** Every status counts, like the daily cap in the database's `donate`. */

@@ -31,6 +31,7 @@ export function Privacy() {
       <ul>
         <li><strong>Si pedís adoptar:</strong> tu nombre, tu teléfono, dónde viviría el animal y el mensaje que escribas. Si guardás tus solicitudes, también tu correo.</li>
         <li><strong>Si sumás un refugio:</strong> el correo y la contraseña de la cuenta (la contraseña se guarda cifrada); el nombre, barrio, teléfono y descripción del refugio, que son públicos; y la persona a cargo, la dirección, las redes y el CUIT, que solo ven el refugio y quienes administran el sitio.</li>
+        <li><strong>Si donás:</strong> el monto, para qué es, el nombre que quieras mostrar (o "Anónimo") y el número de la operación. El pago lo hacés en Mercado Pago: tus datos de pago y tu tarjeta quedan ahí, no los vemos.</li>
         <li><strong>Para que el sitio funcione:</strong> tu navegador guarda tu sesión. No usamos publicidad ni herramientas de seguimiento.</li>
       </ul>
 
@@ -48,8 +49,8 @@ export function Privacy() {
         No vendemos ni compartimos tus datos con nadie más.
       </p>
       <p>
-        Usamos estos servicios para que el sitio funcione: Supabase guarda la base de datos y las cuentas, un servicio de correo manda los avisos,
-        y Google Fonts sirve la tipografía (recibe la dirección IP de tu conexión). Sus servidores pueden estar fuera de Argentina.
+        Usamos estos servicios para que el sitio funcione: Supabase guarda la base de datos y las cuentas, un servicio de correo manda los avisos
+        y Mercado Pago cobra las donaciones, con su propia política de privacidad. Sus servidores pueden estar fuera de Argentina.
         Al usar el sitio, aceptás que tus datos se guarden ahí.
       </p>
 
@@ -100,8 +101,10 @@ export function Terms() {
 
       <h2>Donaciones</h2>
       <p>
-        Cuando las donaciones estén disponibles, el dinero va directo a la cuenta del refugio. El refugio puede elegir aportar un porcentaje,
-        que también puede ser cero, para mantener el sitio.
+        Las donaciones se pagan por Mercado Pago y el dinero va directo a la cuenta de Mercado Pago del refugio, que decide cómo usarlo
+        para lo que elegiste (comida o tratamientos). Plato Lleno no recibe ni guarda ese dinero. El refugio puede elegir aportar un porcentaje,
+        que también puede ser cero, para mantener el sitio: Mercado Pago lo descuenta de cada donación. Las devoluciones se piden al refugio
+        o por Mercado Pago.
       </p>
 
       <h2>Lo que no se puede hacer</h2>

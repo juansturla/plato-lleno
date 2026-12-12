@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Feeding, PetWithShelter } from '../../lib/types'
-import { anyFeeder, reportError, byMeal, canEat, feedingSentence, feedingStep, isServing, money, petFacts, portionsToday, sheltersByMeal, statusLabel, timeAgo, visiblePets } from './logic'
+import { anyFeeder, reportError, byMeal, canEat, feedingSentence, feedingStep, isServing, money, petFacts, portionsToday, sheltersByMeal, statusLabel, timeAgo, visiblePets, galleryQuery, liveFilter } from './logic'
 
 const pet = (p: Partial<PetWithShelter>): PetWithShelter => ({
   id: 'p', shelter_id: 's', name: 'Luna', species: 'dog', sex: 'female', age: '2 años', size: 'medium', status: 'available',
@@ -131,4 +131,21 @@ describe('reportError', () => {
   it('needs a reason', () => expect(reportError('   ')).toMatch(/Contanos/))
   it('limits it to what the database takes', () => expect(reportError('a'.repeat(501))).toMatch(/500/))
   it('accepts a normal reason', () => expect(reportError(' Esta foto es de mi perro ')).toBeNull())
+})
+
+describe('galleryQuery', () => {
+  it('asks for every pet with no filters', () =>
+    expect(galleryQuery(all)).toEqual({ eq: [], statusIn: null }))
+  it('turns the filters into conditions', () =>
+    expect(galleryQuery({ species: 'cat', size: 'small', onlyAvailable: true }))
+      .toEqual({ eq: [['species', 'cat'], ['size', 'small']], statusIn: ['available', 'in_process'] }))
+})
+
+describe('liveFilter', () => {
+  it('limits live updates to the rows on screen', () =>
+    expect(liveFilter('pet_id', ['a', 'b'])).toBe('pet_id=in.(a,b)'))
+  it('listens to the whole table when nothing or too much is on screen', () => {
+    expect(liveFilter('id', [])).toBeUndefined()
+    expect(liveFilter('id', Array.from({ length: 101 }, (_, i) => `p${i}`))).toBeUndefined()
+  })
 })
